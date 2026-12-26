@@ -1,0 +1,15 @@
+# Credenciais: nunca versionar
+*adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/

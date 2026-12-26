@@ -34,6 +34,11 @@ No Firebase Console:
    - adicione os domínios que você usa para rodar/publicar o app
    - exemplos: `localhost`, `127.0.0.1`, domínio do deploy
 
+### Segurança
+
+- O `FIREBASE_CONFIG` do app web é público por natureza; restrinja a API key por domínio (referrer) no Google Cloud Console.
+- O app **não** usa chave de conta de serviço (`*-firebase-adminsdk-*.json`). Esse arquivo dá acesso administrativo: nunca coloque dentro da pasta do projeto, porque ela é publicada inteira.
+
 ## 3) Publicar
 
 Como é um projeto estático, você pode publicar em:
