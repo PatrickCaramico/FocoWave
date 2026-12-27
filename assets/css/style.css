@@ -1,6 +1,5 @@
 /* Importação de uma fonte limpa */
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');
 
 
 /* ----- Configuração Geral (Tema Escuro Padrão) ----- */
@@ -49,7 +48,6 @@ h1 {
     padding: 2px 5px;
     font-size: 0.85rem;
     cursor: pointer;
-    outline: none;
     transition: all 0.3s;
 }
 
@@ -75,6 +73,7 @@ h1 {
 /* ----- O Timer ----- */
 .timer {
     font-size: 4rem; 
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     margin: 1.5rem 0;
     color: #FFFFFF;
@@ -244,7 +243,7 @@ input:checked + .slider:before {
 }
 
 /* ----- Seletor de Sons ----- */
-.sound-picker h3 {
+.sound-picker h2 {
     margin-bottom: 0.8rem;
     font-weight: 400;
     color: #AAA;
@@ -273,26 +272,6 @@ input:checked + .slider:before {
     width: 80%;
     margin-top: 8px;
 }
-
-/* Botão de Alternar Tema */
-#btn-theme-toggle {
-    position: absolute;
-    top: 15px;
-    right: 15px; /* Ajustado margem */
-    background: none;
-    border: none;
-    font-size: 1.3rem; 
-    color: #03DAC5;
-    cursor: pointer;
-    transition: color 0.3s;
-}
-
-#btn-theme-toggle::before {
-    content: "\f186"; 
-    font-family: "Font Awesome 6 Free";
-    font-weight: 900;
-}
-
 
 /* ---------------------------------------------------------------------- */
 /* ☀️ TEMA CLARO (Light Mode) */
@@ -339,7 +318,7 @@ body.light-mode .focus-inputs span {
 }
 
 body.light-mode .time-config label,
-body.light-mode .sound-picker h3 {
+body.light-mode .sound-picker h2 {
     color: #666;
 }
 
@@ -376,14 +355,6 @@ body.light-mode .sound-btn {
 body.light-mode .sound-btn.active {
     background-color: #00A896;
     color: #FFFFFF;
-}
-
-body.light-mode #btn-theme-toggle {
-    color: #0077B6;
-}
-
-body.light-mode #btn-theme-toggle::before {
-    content: "\f185";
 }
 
 /* ============================================================
@@ -431,6 +402,22 @@ body.es-mode .sound-btn {
 /* ----- Utilitário ----- */
 .hidden { display: none !important; }
 
+:focus-visible,
+.switch input:focus-visible + .slider {
+    outline: 3px solid #FFC107;
+    outline-offset: 2px;
+}
+body.light-mode :focus-visible,
+body.minimal-theme :focus-visible,
+body.light-mode .switch input:focus-visible + .slider,
+body.minimal-theme .switch input:focus-visible + .slider {
+    outline-color: #1A1A1A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}
+
 /* ----- Toast ----- */
 .toast {
     position: fixed;
@@ -446,8 +433,10 @@ body.es-mode .sound-btn {
     transition: opacity 0.3s ease;
     pointer-events: none;
     z-index: 9999;
-    white-space: nowrap;
+    width: max-content;
     max-width: 90vw;
+    box-sizing: border-box;
+    text-align: center;
     box-shadow: 0 4px 20px rgba(0,0,0,0.4);
 }
 .toast.show { opacity: 1; }
@@ -456,15 +445,23 @@ body.es-mode .sound-btn {
 .login-overlay {
     position: fixed;
     inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    overflow: auto;
+    color: inherit;
     background: rgba(8, 8, 8, 0.97);
+}
+.login-overlay[open] {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
 }
 .login-card {
     background: #1E1E1E;
     border-radius: 20px;
+    margin: auto;
     padding: 2.5rem 2rem;
     width: 90%;
     max-width: 360px;
@@ -544,7 +541,7 @@ body.es-mode .sound-btn {
     margin-bottom: 1rem;
 }
 .btn-guest-login:hover { border-color: #03DAC5; color: #03DAC5; }
-.login-hint { font-size: 0.78rem; color: #666; margin: 0; }
+.login-hint { font-size: 0.78rem; color: #AAA; line-height: 1.45; margin: 0; }
 
 /* ----- Menu do Usuário (top right) ----- */
 .user-menu-area {
@@ -711,17 +708,22 @@ body.es-mode .sound-btn {
     gap: 4px 3px;
     margin-bottom: 6px;
 }
+.sound-item { display: inline-flex; align-items: center; margin: 0 3px 8px 3px; }
+.sound-item .sound-btn { margin: 0; }
 .fav-star {
-    display: inline-block;
-    font-size: 0.65rem;
-    margin-left: 3px;
-    opacity: 0.55;
-    cursor: pointer;
-    vertical-align: middle;
-    transition: opacity 0.15s, transform 0.15s;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font-size: 0.8rem;
     line-height: 1;
+    opacity: 0.7;
+    cursor: pointer;
 }
-.fav-star:hover { opacity: 1; transform: scale(1.4); }
+.fav-star:hover, .fav-star[aria-pressed="true"] { opacity: 1; }
 .sound-btn.is-favorite { border: 1px solid rgba(255, 193, 7, 0.55); }
 
 /* ----- Dashboard ----- */
@@ -736,7 +738,7 @@ body.es-mode .sound-btn {
     justify-content: center;
     gap: 7px;
 }
-.dashboard-title { font-size: 0.85rem; color: #888; font-weight: 500; }
+.dashboard-title { margin: 0; font-size: 0.85rem; color: #888; font-weight: 500; }
 .btn-dashboard-toggle {
     background: none;
     border: none;
@@ -767,7 +769,7 @@ body.es-mode .sound-btn {
 .dashboard-body {
     overflow: hidden;
     transition: max-height 0.35s ease, opacity 0.3s ease;
-    max-height: 320px;
+    max-height: 600px;
     opacity: 1;
 }
 .dashboard-body.collapsed { max-height: 0; opacity: 0; }
@@ -823,7 +825,7 @@ body.forest-theme .timer { color: #E8F5E8; }
 body.forest-theme .time-config input[type="number"] {
     background-color: #0D2E14; color: #D4EDD4; border-color: #2E5E35;
 }
-body.forest-theme .time-config label, body.forest-theme .sound-picker h3,
+body.forest-theme .time-config label, body.forest-theme .sound-picker h2,
 body.forest-theme .toggle-container .label-text { color: #7BAC7E; }
 body.forest-theme .focus-inputs span { color: #7BAC7E; }
 body.forest-theme .slider { background-color: #2E5E35; }
@@ -867,7 +869,7 @@ body.minimal-theme .timer { color: #1A1A1A; }
 body.minimal-theme .time-config input[type="number"] {
     background-color: #F8F8F8; color: #2D2D2D; border-color: #DDD;
 }
-body.minimal-theme .time-config label, body.minimal-theme .sound-picker h3,
+body.minimal-theme .time-config label, body.minimal-theme .sound-picker h2,
 body.minimal-theme .toggle-container .label-text { color: #999; }
 body.minimal-theme .focus-inputs span { color: #999; }
 body.minimal-theme .slider { background-color: #DDD; }
@@ -951,6 +953,6 @@ body.light-mode .btn-google-login { background: #F8F8F8; color: #333; border-col
 body.light-mode .btn-google-login:hover { background: #EEE; border-color: #0077B6; }
 body.light-mode .btn-guest-login { color: #888; border-color: #DDD; }
 body.light-mode .btn-guest-login:hover { border-color: #00A896; color: #00A896; }
-body.light-mode .login-hint { color: #AAA; }
+body.light-mode .login-hint { color: #666; }
 body.light-mode .sound-btn.is-favorite { border-color: rgba(180, 130, 0, 0.5); }
 body.light-mode .toast { background: rgba(40, 40, 40, 0.92); }

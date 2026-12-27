@@ -1,6 +1,7 @@
-// ===== FIREBASE CONFIG — V1.3 =====
-// 🔥 Substitua com as configurações do SEU projeto Firebase
-// Crie um projeto gratuito em: https://console.firebase.google.com
+// FocoWave: interface, timer e login. As regras ficam em core.js e os textos em i18n.js.
+
+// Configuração web do Firebase. É pública por natureza: o acesso é limitado
+// pelos domínios autorizados no console do Firebase.
 const FIREBASE_CONFIG = {
     apiKey: "AIzaSyA0HoubqUwunHQUzg8j3X07_tr0tZi4sR4",
     authDomain: "focowaze.firebaseapp.com",
@@ -10,1187 +11,834 @@ const FIREBASE_CONFIG = {
     appId: "1:114293421188:web:5ea2fe14a1867b58a3fed1"
 };
 
-let firebaseAuth = null;
-(function initFirebase() {
-    try {
-        const isConfigured = FIREBASE_CONFIG.apiKey !== 'SUA_API_KEY_AQUI';
-        if (typeof firebase !== 'undefined' && isConfigured) {
-            if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-            firebaseAuth = firebase.auth();
-        }
-    } catch (e) {
-        console.warn('FocoWave: Firebase não inicializado —', e.message);
-    }
-})();
-
-// Variável global para o Contexto de Áudio
-let audioContext = null;
-
-// Chaves para o Local Storage
-const LS_TIMES = 'pomodoroTimes';
-const LS_SOUND = 'pomodoroSound';
-const LS_CYCLE = 'pomodoroCycle';
-const LS_THEME = 'pomodoroTheme'; 
-const LS_FOCUS_H = 'pomodoroFocusH'; 
-const LS_FOCUS_M = 'pomodoroFocusM'; 
-const LS_AUTO_START = 'pomodoroAutoStart';
-const LS_CYCLES_LIMIT = 'pomodoroCyclesLimit'; 
-const LS_TARGET_TIME = 'pomodoroTargetTime'; 
-const LS_LANG       = 'pomodoroLang';
-// V1.3 — Novas chaves
-const LS_USER_MODE    = 'fw_mode';         // 'guest' | 'logged'
-const LS_FAVORITES    = 'fw_favorites';    // array JSON
-const LS_STREAK_DATE  = 'fw_streak_date';  // 'YYYY-MM-DD'
-const LS_STREAK_COUNT = 'fw_streak_count'; // number
-const LS_DAILY_HIST   = 'fw_daily_hist';   // objeto JSON
-
-// Ícone Original
-const originalFaviconHref = "assets/images/Icone.ico"; 
-
-// ----- DICIONÁRIO DE TRADUÇÕES (V1.3.0) -----
-const translations = {
-    pt: {
-        app_title: "Gerador de Foco - FocoWave",
-        cycle_text: "Ciclo",
-        of_text: "de",
-        label_focus: "Focar (h/min):",
-        unit_h: "h",
-        unit_min: "min",
-        label_short: "Pausa Curta:",
-        label_long: "Pausa Longa:",
-        label_cycles: "Ciclos:",
-        label_auto_start: "Início Automático 🔄",
-        label_sounds: "Som de Fundo:",
-        
-        btn_start_focus: "Iniciar Foco",
-        btn_start_pause: "Iniciar Pausa",
-        btn_pause: "Pausar",
-        btn_skip: "Pular ⏭️",
-        btn_reset: "Reiniciar",
-        
-        sound_none: "Nenhum",
-        sound_rain: "Chuva",
-        sound_cafe: "Cafeteria",
-        sound_noise: "Ruído Branco",
-        sound_piano: "Piano",
-        sound_nature: "Natureza",
-        sound_waves: "Ondas",
-        
-        notif_title_pause: "Hora da Pausa! ☕",
-        notif_body_pause: "Ciclo concluído! Respire um pouco.",
-        notif_title_focus: "Hora de Focar! 🚀",
-        notif_body_focus: "Pausa finalizada! Vamos voltar ao fluxo?"
+// Bibliotecas externas: carregadas só quando usadas e conferidas pelo hash (SRI).
+const LIBRARIES = {
+    firebaseApp: {
+        src: 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js',
+        integrity: 'sha384-+qAK62g9QN3/svEPVxD7iHwif8nebCQV1sf/iTpd2MAi6+M44jT/dtvLhVKmWuwg'
     },
-    en: {
-        app_title: "Focus Generator - FocoWave",
-        cycle_text: "Cycle",
-        of_text: "of",
-        label_focus: "Focus (h/min):",
-        unit_h: "h",
-        unit_min: "min",
-        label_short: "Short Break:",
-        label_long: "Long Break:",
-        label_cycles: "Cycles:",
-        label_auto_start: "Auto Start 🔄",
-        label_sounds: "Background Sound:",
-        
-        btn_start_focus: "Start Focus",
-        btn_start_pause: "Start Break",
-        btn_pause: "Pause",
-        btn_skip: "Skip ⏭️",
-        btn_reset: "Reset",
-        
-        sound_none: "None",
-        sound_rain: "Rain",
-        sound_cafe: "Coffee Shop",
-        sound_noise: "White Noise",
-        sound_piano: "Piano",
-        sound_nature: "Nature",
-        sound_waves: "Waves",
-        
-        notif_title_pause: "Break Time! ☕",
-        notif_body_pause: "Cycle finished! Take a breath.",
-        notif_title_focus: "Focus Time! 🚀",
-        notif_body_focus: "Break over! Let's get back to flow."
+    firebaseAuth: {
+        src: 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js',
+        integrity: 'sha384-K+SxO5bp1Ly6lZn4IFTEJfX5qYj0HF1mKtpUWL7YolF8aUpkBaOIiYnzqd8CGtcT'
     },
-    es: {
-        app_title: "Generador de Enfoque - FocoWave",
-        cycle_text: "Ciclo",
-        of_text: "de",
-        label_focus: "Enfocar (h/min):",
-        unit_h: "h",
-        unit_min: "min",
-        label_short: "Pausa Corta:",
-        label_long: "Pausa Larga:",
-        label_cycles: "Ciclos:",
-        label_auto_start: "Inicio Automático 🔄",
-        label_sounds: "Sonido de Fondo:",
-        
-        btn_start_focus: "Iniciar Enfoque",
-        btn_start_pause: "Iniciar Pausa",
-        btn_pause: "Pausar",
-        btn_skip: "Saltar ⏭️",
-        btn_reset: "Reiniciar",
-        
-        sound_none: "Ninguno",
-        sound_rain: "Lluvia",
-        sound_cafe: "Cafetería",
-        sound_noise: "Ruido Blanco",
-        sound_piano: "Piano",
-        sound_nature: "Naturaleza",
-        sound_waves: "Olas",
-        
-        notif_title_pause: "¡Hora de Descanso! ☕",
-        notif_body_pause: "¡Ciclo terminado! Respira un poco.",
-        notif_title_focus: "¡Hora de Enfocarse! 🚀",
-        notif_body_focus: "¡Pausa terminada! Volvamos al flujo."
+    chart: {
+        src: 'https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js',
+        integrity: 'sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS'
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+const SOUNDS = [
+    { id: 'none' },
+    { id: 'rain', file: 'chuva.mp3' },
+    { id: 'cafe', file: 'cafeteria.mp3' },
+    { id: 'noise', file: 'ruido.mp3' },
+    { id: 'piano', file: 'piano.mp3' },
+    { id: 'nature', file: 'natureza.mp3' },
+    { id: 'weightless', file: 'Ansiedade.mp3' },
+    { id: 'waves', file: 'Ocean.mp3' },
+    { id: 'dreams', file: 'Sonhos_doce.mp3' }
+];
 
-    // ----- 1. PEGAR ELEMENTOS DO HTML (DOM) -----
-    
-    const display = document.getElementById('timer-display');
-    const btnStartPause = document.getElementById('btn-start-pause');
-    const btnReset = document.getElementById('btn-reset');
-    const btnSkip = document.getElementById('btn-skip');
-    const faviconElement = document.querySelector("link[rel~='icon']");
-    
-    const autoStartToggle = document.getElementById('auto-start-toggle');
-    const languageSelect = document.getElementById('language-select'); // NOVO
+const THEME_CLASSES = { dark: '', light: 'light-mode', forest: 'forest-theme', minimal: 'minimal-theme' };
+const LOCKED_THEMES = ['forest', 'minimal'];
+const MODES = ['focus', 'short', 'long'];
+const MAX_SESSION_SECS = 11 * 3600;
+const FAVICON = 'assets/images/Icone.ico';
 
-    const focusHourInput = document.getElementById('focus-hour-input'); 
-    const focusMinInput = document.getElementById('focus-min-input');
-    const shortInput = document.getElementById('short-input');
-    const longInput = document.getElementById('long-input');
-    const cyclesInput = document.getElementById('cycles-input');
-    
-    const timeInputs = document.querySelectorAll('.time-config input[type="number"]');
-    const cycleCounterDisplay = document.getElementById('cycle-counter');
-    const soundButtons = document.querySelectorAll('.sound-btn');
-    const volumeSlider = document.getElementById('volume-slider');
+// ----- Chaves do localStorage -----
 
-    // ---- V1.3: Novos elementos DOM ----
-    const loginOverlay      = document.getElementById('login-overlay');
-    const loginSubtitleText = document.getElementById('login-subtitle-text');
-    const loginStatusMessage = document.getElementById('login-status-message');
-    const btnLoginGoogle    = document.getElementById('btn-login-google');
-    const btnContinueGuest  = document.getElementById('btn-continue-guest');
-    const btnUserMenu       = document.getElementById('btn-user-menu');
-    const userDropdown      = document.getElementById('user-dropdown');
-    const userAvatarMini    = document.getElementById('user-avatar-mini');
-    const userIconDefault   = document.getElementById('user-icon-default');
-    const dropdownUserInfo  = document.getElementById('dropdown-user-info');
-    const dropdownAvatar    = document.getElementById('dropdown-avatar');
-    const dropdownName      = document.getElementById('dropdown-name');
-    const dropdownEmail     = document.getElementById('dropdown-email');
-    const btnLogoutDropdown = document.getElementById('btn-logout-dropdown');
-    const btnLoginDropdown  = document.getElementById('btn-login-dropdown');
-    const userWelcome       = document.getElementById('user-welcome');
-    const userAvatarWelcome = document.getElementById('user-avatar-welcome');
-    const userGreetingText  = document.getElementById('user-greeting-text');
-    const streakCountEl     = document.getElementById('streak-count');
-    const themeButtons      = document.querySelectorAll('.theme-btn');
-    const btnDashboardToggle  = document.getElementById('btn-dashboard-toggle');
-    const btnDashboardHelp    = document.getElementById('btn-dashboard-help');
-    const dashboardBody       = document.getElementById('dashboard-body');
-    const dashboardHelpPanel  = document.getElementById('dashboard-help-panel');
-    const btnCloseHelp        = document.getElementById('btn-close-help');
-    const statCyclesToday     = document.getElementById('stat-cycles-today');
-    const statFocusTime       = document.getElementById('stat-focus-time');
-    const statStreakDash      = document.getElementById('stat-streak-dash');
+// Preferências e timer: valem para o navegador.
+const KEYS = {
+    times: 'pomodoroTimes',
+    focusH: 'pomodoroFocusH',
+    focusM: 'pomodoroFocusM',
+    sound: 'pomodoroSound',
+    cycle: 'pomodoroCycle',
+    theme: 'pomodoroTheme',
+    autoStart: 'pomodoroAutoStart',
+    cyclesLimit: 'pomodoroCyclesLimit',
+    lang: 'pomodoroLang',
+    mode: 'pomodoroCurrentMode',
+    remaining: 'pomodoroCurrentTime',
+    sessionSecs: 'pomodoroSessionSecs',
+    target: 'pomodoroTargetTime',
+    userMode: 'fw_mode', // 'guest', 'logged' ou 'redirect' (login por redirecionamento em andamento)
+    userId: 'fw_uid'
+};
 
-    // Elementos de Áudio
-    const audioRain = document.getElementById('audio-rain');
-    const audioCafe = document.getElementById('audio-cafe');
-    const audioNoise = document.getElementById('audio-noise');
-    const audioPiano = document.getElementById('audio-piano');
-    const audioNature = document.getElementById('audio-nature');
-    const audioWeightless = document.getElementById('audio-weightless');
-    const audioWaves = document.getElementById('audio-waves');
-    const audioDreams = document.getElementById('audio-dreams');
+// Dados pessoais: separados por conta (veja personalKey).
+const PERSONAL = {
+    favorites: 'fw_favorites',
+    streakDate: 'fw_streak_date',
+    streakCount: 'fw_streak_count',
+    history: 'fw_daily_hist'
+};
 
-    const audioAlert = document.getElementById('audio-alert');
-    
-    // ----- 2. VARIÁVEIS DE ESTADO -----
-    
-    let currentMode = 'focus';
-    let currentTime = 0;
-    let timerInterval = null;
-    let isPaused = true;
-    let isAutoStart = false;
-    let currentSound = 'none';
-    let currentAudio = null;
-    let currentCycle = 0;
-    let cyclesLimit = 4; 
-    let currentTheme = 'dark';
-    let targetTime = null; 
-    let currentLang = 'pt'; // Padrão
-    // V1.3 — novas variáveis
-    let currentUser    = null;  // Firebase user ou null
-    let userMode       = null;  // 'guest' | 'logged'
-    let favoriteSounds = [];    // sons favoritados
-    let focusChartInstance = null;
-    let dashboardOpen  = false;
-    let greetingInterval = null;
-
-
-    // ----- 3. FUNÇÕES HELPER -----
-    
-    // --- FUNÇÃO DE TRADUÇÃO ATUALIZADA ---
-    function updateLanguage(lang) {
-        currentLang = lang;
-        const t = translations[lang];
-
-        // Atualiza textos fixos
-        document.querySelectorAll('[data-lang-key]').forEach(el => {
-            const key = el.getAttribute('data-lang-key');
-            if (t[key]) {
-                el.textContent = t[key];
-            }
-        });
-
-        // --- NOVO: Ajuste de Layout para Espanhol ---
-        if (lang === 'es') {
-            document.body.classList.add('es-mode');
-        } else {
-            document.body.classList.remove('es-mode');
-        }
-        // -------------------------------------------
-
-        updateCycleDisplay();
-        updateDisplay(); 
-        updateLoginMotivation();
-
-        if (currentUser && userGreetingText) {
-            renderGreetingNow(currentUser.displayName || 'Usuário');
-        }
-        
-        languageSelect.value = lang;
+// O navegador pode bloquear o armazenamento; o timer continua funcionando sem ele.
+const store = {
+    get(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+    },
+    set(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { console.warn('FocoWave: não foi possível salvar.', e.message); }
+    },
+    remove(key) {
+        try { localStorage.removeItem(key); } catch { /* sem armazenamento */ }
     }
-
-    function getTimesFromInputs() {
-        const focusHours = parseInt(focusHourInput.value, 10) * 3600; 
-        const focusMinutes = parseInt(focusMinInput.value, 10) * 60; 
-        
-        return {
-            focus: focusHours + focusMinutes,
-            short: parseInt(shortInput.value, 10) * 60,
-            long: parseInt(longInput.value, 10) * 60,
-        };
-    }
-
-    function saveSettings() {
-        localStorage.setItem(LS_FOCUS_H, focusHourInput.value);
-        localStorage.setItem(LS_FOCUS_M, focusMinInput.value);
-        
-        const breakTimes = {
-            short: shortInput.value,
-            long: longInput.value
-        };
-        localStorage.setItem(LS_TIMES, JSON.stringify(breakTimes)); 
-        
-        localStorage.setItem(LS_SOUND, currentSound);
-        localStorage.setItem(LS_CYCLE, currentCycle);
-        localStorage.setItem(LS_THEME, currentTheme);
-        localStorage.setItem(LS_AUTO_START, autoStartToggle.checked);
-        localStorage.setItem(LS_CYCLES_LIMIT, cyclesInput.value);
-        localStorage.setItem(LS_LANG, currentLang); // Salva idioma
-        
-        localStorage.setItem('pomodoroCurrentMode', currentMode);
-        if (isPaused) {
-             localStorage.setItem('pomodoroCurrentTime', currentTime);
-        }
-    }
-    
-    function loadSettings() {
-        const savedFocusH = localStorage.getItem(LS_FOCUS_H);
-        const savedFocusM = localStorage.getItem(LS_FOCUS_M);
-        
-        if (savedFocusH) focusHourInput.value = savedFocusH;
-        if (savedFocusM) focusMinInput.value = savedFocusM;
-
-        const savedBreakTimes = JSON.parse(localStorage.getItem(LS_TIMES));
-        if (savedBreakTimes) {
-            shortInput.value = savedBreakTimes.short;
-            longInput.value = savedBreakTimes.long;
-        }
-
-        const savedSound = localStorage.getItem(LS_SOUND);
-        const savedCycle = parseInt(localStorage.getItem(LS_CYCLE), 10);
-        const savedTheme = localStorage.getItem(LS_THEME);
-        const savedAutoStart = localStorage.getItem(LS_AUTO_START);
-        const savedCyclesLimit = localStorage.getItem(LS_CYCLES_LIMIT);
-        const savedLang = localStorage.getItem(LS_LANG);
-        
-        const savedMode = localStorage.getItem('pomodoroCurrentMode');
-        const savedTime = localStorage.getItem('pomodoroCurrentTime');
-        const savedTarget = localStorage.getItem(LS_TARGET_TIME); 
-
-        if (savedSound) currentSound = savedSound;
-        if (!isNaN(savedCycle)) currentCycle = savedCycle;
-
-        if (savedTheme) {
-            applyTheme(savedTheme);
-        }
-
-        if (savedAutoStart === 'true') {
-            isAutoStart = true;
-            autoStartToggle.checked = true;
-        }
-
-        if (savedCyclesLimit) {
-            cyclesLimit = parseInt(savedCyclesLimit, 10);
-            cyclesInput.value = cyclesLimit;
-        }
-
-        // Carrega Idioma
-        if (savedLang && translations[savedLang]) {
-            currentLang = savedLang;
-        }
-        updateLanguage(currentLang);
-        
-        if (savedMode) currentMode = savedMode;
-
-        if (savedTarget) {
-            const now = Date.now();
-            const remaining = Math.ceil((parseInt(savedTarget, 10) - now) / 1000);
-            
-            if (remaining > 0) {
-                currentTime = remaining;
-                targetTime = parseInt(savedTarget, 10);
-                isPaused = false; 
-                startTimerLogic(false); 
-            } else {
-                currentTime = 0;
-                isPaused = false;
-                countdown(); 
-            }
-        } else {
-            if (savedTime) {
-                currentTime = parseInt(savedTime, 10);
-            } else {
-                currentTime = getTimesFromInputs().focus;
-            }
-        }
-    }
-
-    function updateFavicon(mode) {
-        if (!faviconElement) return;
-        const colorFocus = '%2303DAC5'; 
-        const colorPause = '%23FFC107'; 
-        let color = mode === 'focus' ? colorFocus : colorPause;
-
-        const svg = `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="50" fill="${color}" />
-            </svg>
-        `;
-        faviconElement.href = `data:image/svg+xml,${svg}`;
-    }
-
-    function resetFavicon() {
-        if (faviconElement) faviconElement.href = originalFaviconHref;
-    }
-
-    function updateCycleDisplay() {
-        const t = translations[currentLang];
-        cycleCounterDisplay.textContent = `${t.cycle_text}: ${currentCycle} ${t.of_text} ${cyclesLimit}`;
-    }
-
-    function updateDisplay() {
-        const minutes = Math.floor(currentTime / 60);
-        const seconds = currentTime % 60;
-        display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        
-        document.title = `${display.textContent} - FocoWave`;
-        
-        // Lógica de texto do botão baseada na tradução
-        const t = translations[currentLang];
-        if (isPaused) {
-            btnStartPause.textContent = currentMode === 'focus' ? t.btn_start_focus : t.btn_start_pause;
-        } else {
-            btnStartPause.textContent = t.btn_pause;
-        }
-        
-        document.body.setAttribute('data-mode', currentMode);
-    }
-    
-    function stopAllSounds() {
-        audioRain.pause();
-        audioCafe.pause();
-        audioNoise.pause();
-        audioPiano.pause();
-        audioNature.pause();
-        audioWeightless.pause();
-        audioWaves.pause();
-        audioDreams.pause();
-        
-        if (currentAudio) {
-            currentAudio.currentTime = 0;
-        }
-        currentAudio = null;
-    }
-
-    function playCurrentSound() {
-        stopAllSounds();
-
-        if (currentSound === 'rain') { currentAudio = audioRain; }    
-        else if (currentSound === 'cafe') { currentAudio = audioCafe; }    
-        else if (currentSound === 'noise') { currentAudio = audioNoise; }    
-        else if (currentSound === 'piano') { currentAudio = audioPiano; }    
-        else if (currentSound === 'nature') { currentAudio = audioNature; }
-        else if (currentSound === 'weightless') { currentAudio = audioWeightless; }
-        else if (currentSound === 'waves') { currentAudio = audioWaves; }
-        else if (currentSound === 'dreams') { currentAudio = audioDreams; }
-
-        if (currentAudio) {
-            currentAudio.volume = volumeSlider.value;
-            currentAudio.play().catch(e => console.error("Falha no play:", e));    
-        }
-    }
-
-    function switchMode(newMode) {
-        currentMode = newMode;
-        const times = getTimesFromInputs();    
-
-        if (currentMode === 'focus') { currentTime = times.focus; }    
-        else if (currentMode === 'short') { currentTime = times.short; }    
-        else if (currentMode === 'long') { currentTime = times.long; }
-
-        updateFavicon(currentMode);
-        updateDisplay();
-        
-        localStorage.removeItem(LS_TARGET_TIME);
-        
-        if (isPaused) {
-            stopAllSounds();
-        }
-    }
-
-    function sendNotification() {
-        if (!("Notification" in window)) return;
-
-        if (Notification.permission === "granted") {
-            const t = translations[currentLang];
-            const title = currentMode === 'focus' ? t.notif_title_pause : t.notif_title_focus;
-            const body = currentMode === 'focus' ? t.notif_body_pause : t.notif_body_focus;
-            
-            new Notification("FocoWave", {
-                body: body,
-                icon: "assets/images/Icone.ico" 
-            });
-        }
-    }
-    
-    function initTimer() {
-        currentMode = 'focus';
-        currentTime = getTimesFromInputs().focus;
-        localStorage.removeItem(LS_TARGET_TIME); 
-        updateDisplay();
-        updateCycleDisplay();
-        if (isPaused) resetFavicon();
-    }
-
-    function startTimerLogic(createNewTarget = true) {
-         clearInterval(timerInterval);
-         
-         if (createNewTarget) {
-             targetTime = Date.now() + (currentTime * 1000);
-             localStorage.setItem(LS_TARGET_TIME, targetTime);
-         }
-
-         timerInterval = setInterval(countdown, 1000);
-         isPaused = false;
-         
-         updateFavicon(currentMode);
-
-         if (currentMode === 'focus') {
-             playCurrentSound();
-         } else {
-             stopAllSounds();
-         }
-         updateDisplay();
-    }
-
-    // ===================================================================
-    // V1.3 — NOVAS FUNÇÕES
-    // ===================================================================
-
-    // ----- Toast -----
-    function showToast(msg, duration = 3000) {
-        const t = document.getElementById('toast');
-        if (!t) return;
-        t.textContent = msg;
-        t.classList.add('show');
-        setTimeout(() => t.classList.remove('show'), duration);
-    }
-
-    function getAuthErrorMessage(error) {
-        const code = error?.code || 'unknown';
-        const currentHost = window.location.hostname || 'host-desconhecido';
-        const errorMap = {
-            'auth/unauthorized-domain': `⚠️ Domínio não autorizado: ${currentHost}. Adicione esse host em Authentication > Settings > Authorized domains.`,
-            'auth/operation-not-allowed': '⚠️ Login Google desativado. Ative Google em Authentication > Sign-in method.',
-            'auth/popup-blocked': '⚠️ Popup bloqueado. Vou tentar por redirecionamento...',
-            'auth/cancelled-popup-request': '⚠️ O popup foi cancelado. Vou tentar por redirecionamento...',
-            'auth/popup-closed-by-user': 'Login cancelado.',
-            'auth/network-request-failed': '⚠️ Falha de rede. Verifique internet/VPN/firewall.',
-            'auth/invalid-api-key': '⚠️ API Key inválida. Revise o FIREBASE_CONFIG.',
-            'auth/configuration-not-found': '⚠️ Firebase Auth não está pronto. No Console: Authentication > Get started > Sign-in method > Google > Enable + e-mail de suporte.',
-            'auth/operation-not-supported-in-this-environment': '⚠️ Ambiente não suportado. Abra o app via http://localhost (não file://).'
-        };
-        return errorMap[code] || `❌ Erro de login (${code}). Veja o Console (F12).`;
-    }
-
-    const loginMotivationMessages = {
-        pt: [
-            'Hoje é um ótimo dia para avançar 1% a mais. 🌊',
-            'Pequenos focos constroem grandes resultados. 🚀',
-            'Respira fundo. Um ciclo por vez e você chega lá. 💪',
-            'Seu futuro agradece cada minuto de foco de agora. 🎯',
-            'Disciplina hoje, liberdade amanhã. Vamos nessa? ⚡'
-        ],
-        en: [
-            'One focused cycle at a time. You got this. 🚀',
-            'Small focus sessions build big wins. 🎯',
-            'Show up today, thank yourself tomorrow. 💪'
-        ],
-        es: [
-            'Un ciclo de enfoque a la vez. ¡Tú puedes! 🚀',
-            'Los pequeños avances crean grandes resultados. 🎯',
-            'Disciplina hoy, resultados mañana. 💪'
-        ]
-    };
-
-    function updateLoginMotivation() {
-        if (!loginSubtitleText) return;
-        const msgs = loginMotivationMessages[currentLang] || loginMotivationMessages.pt;
-        loginSubtitleText.textContent = msgs[Math.floor(Math.random() * msgs.length)];
-    }
-
-    function showLoginStatus(message, type = 'warning') {
-        if (!loginStatusMessage) return;
-        loginStatusMessage.textContent = message;
-        loginStatusMessage.classList.remove('hidden', 'warning', 'error', 'success');
-        loginStatusMessage.classList.add(type);
-    }
-
-    function clearLoginStatus() {
-        if (!loginStatusMessage) return;
-        loginStatusMessage.textContent = '';
-        loginStatusMessage.classList.remove('warning', 'error', 'success');
-        loginStatusMessage.classList.add('hidden');
-    }
-
-    // ----- Login Overlay -----
-    function showLoginOverlay() {
-        if (loginOverlay) loginOverlay.classList.remove('hidden');
-        updateLoginMotivation();
-        clearLoginStatus();
-    }
-    function hideLoginOverlay() {
-        if (loginOverlay) loginOverlay.classList.add('hidden');
-    }
-
-    // ----- Tema (4 opções) -----
-    function applyTheme(theme) {
-        document.body.classList.remove('light-mode', 'forest-theme', 'minimal-theme');
-        if (theme === 'light')   document.body.classList.add('light-mode');
-        if (theme === 'forest')  document.body.classList.add('forest-theme');
-        if (theme === 'minimal') document.body.classList.add('minimal-theme');
-        currentTheme = theme;
-        themeButtons.forEach(btn =>
-            btn.classList.toggle('active', btn.getAttribute('data-theme') === theme)
-        );
-    }
-
-    // ----- User UI -----
-    const greetingMsgs = {
-        pt: [n => `Bom trabalho, ${n}! Vamos focar? 🚀`, n => `Pronto para o próximo ciclo, ${n}? 💪`,
-             n => `Vamos lá, ${n}! Foco total 🎯`, n => `Hora de brilhar, ${n}! ⚡`],
-        en: [n => `Good work, ${n}! Let's focus? 🚀`, n => `Ready, ${n}? Full focus 🎯`],
-        es: [n => `¡Buen trabajo, ${n}! ¿A enfocarse? 🚀`, n => `¡Adelante, ${n}! Enfoque total 🎯`]
-    };
-    function getGreeting(name) {
-        const msgs = greetingMsgs[currentLang] || greetingMsgs.pt;
-        return msgs[Math.floor(Math.random() * msgs.length)](name);
-    }
-
-    function renderGreetingNow(name) {
-        if (!userGreetingText) return;
-        userGreetingText.textContent = getGreeting(name);
-    }
-
-    function stopGreetingRotation() {
-        if (greetingInterval) {
-            clearInterval(greetingInterval);
-            greetingInterval = null;
-        }
-    }
-
-    function startGreetingRotation(name) {
-        stopGreetingRotation();
-        renderGreetingNow(name);
-        greetingInterval = setInterval(() => {
-            renderGreetingNow(name);
-        }, 15000);
-    }
-
-    function updateUserUI(user) {
-        if (user) {
-            const name = user.displayName || 'Usuário';
-            const photo = user.photoURL || '';
-            if (photo) {
-                userAvatarMini.src = photo;
-                userAvatarMini.classList.remove('hidden');
-                userIconDefault.classList.add('hidden');
-                userAvatarWelcome.src = photo;
-                userAvatarWelcome.classList.remove('hidden');
-                dropdownAvatar.src = photo;
-            }
-            if (dropdownUserInfo) {
-                dropdownName.textContent = name;
-                dropdownEmail.textContent = user.email || '';
-                dropdownUserInfo.classList.remove('hidden');
-            }
-            if (btnLogoutDropdown) btnLogoutDropdown.classList.remove('hidden');
-            if (btnLoginDropdown)  btnLoginDropdown.classList.add('hidden');
-            if (userWelcome) {
-                userWelcome.classList.remove('hidden');
-                startGreetingRotation(name);
-            }
-            // Desbloquear temas premium
-            themeButtons.forEach(btn => btn.classList.remove('locked'));
-
-        } else {
-            stopGreetingRotation();
-            // Visitante
-            userAvatarMini.classList.add('hidden');
-            userIconDefault.classList.remove('hidden');
-            if (dropdownUserInfo) dropdownUserInfo.classList.add('hidden');
-            if (btnLogoutDropdown) btnLogoutDropdown.classList.add('hidden');
-            if (btnLoginDropdown)  btnLoginDropdown.classList.remove('hidden');
-            if (userWelcome) userWelcome.classList.add('hidden');
-            if (userGreetingText) userGreetingText.textContent = '';
-            // Bloquear temas premium
-            themeButtons.forEach(btn => {
-                if (btn.dataset.theme === 'forest' || btn.dataset.theme === 'minimal')
-                    btn.classList.add('locked');
-            });
-            // Rebaixar tema premium para dark
-            if (currentTheme === 'forest' || currentTheme === 'minimal') {
-                applyTheme('dark');
-                saveSettings();
-            }
-        }
-    }
-
-    // ----- Streak -----
-    function updateStreakDisplay() {
-        const count = parseInt(localStorage.getItem(LS_STREAK_COUNT) || '0');
-        if (streakCountEl) streakCountEl.textContent = count;
-        if (statStreakDash) statStreakDash.textContent = count;
-    }
-
-    function recordStreakForToday() {
-        const today = new Date().toISOString().split('T')[0];
-        const lastDate  = localStorage.getItem(LS_STREAK_DATE) || '';
-        let count = parseInt(localStorage.getItem(LS_STREAK_COUNT) || '0');
-        if (lastDate === today) return; // já registrado hoje
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yStr = yesterday.toISOString().split('T')[0];
-        count = lastDate === yStr ? count + 1 : 1; // consecutivo ou reinicia
-        localStorage.setItem(LS_STREAK_COUNT, count);
-        localStorage.setItem(LS_STREAK_DATE, today);
-        updateStreakDisplay();
-        if (count > 1) showToast(`🔥 ${count} dias em sequência! Continue assim!`);
-    }
-
-    // ----- Favoritos -----
-    function loadFavorites() {
-        favoriteSounds = JSON.parse(localStorage.getItem(LS_FAVORITES) || '[]');
-        injectFavStars();
-        updateFavoritesUI();
-    }
-    function saveFavorites() {
-        localStorage.setItem(LS_FAVORITES, JSON.stringify(favoriteSounds));
-    }
-    function injectFavStars() {
-        soundButtons.forEach(btn => {
-            if (btn.dataset.sound === 'none' || btn.querySelector('.fav-star')) return;
-            const star = document.createElement('span');
-            star.className = 'fav-star';
-            star.title = 'Favoritar';
-            star.textContent = '☆';
-            btn.appendChild(star);
-            star.addEventListener('click', e => {
-                e.stopPropagation();
-                const s = btn.dataset.sound;
-                const idx = favoriteSounds.indexOf(s);
-                if (idx === -1) { favoriteSounds.push(s); showToast('⭐ Adicionado aos favoritos!'); }
-                else            { favoriteSounds.splice(idx, 1); showToast('Removido dos favoritos.'); }
-                saveFavorites();
-                updateFavoritesUI();
-            });
-        });
-    }
-    function updateFavoritesUI() {
-        soundButtons.forEach(btn => {
-            const s = btn.dataset.sound;
-            if (s === 'none') { btn.style.order = '-1'; return; }
-            const isFav = favoriteSounds.includes(s);
-            const star = btn.querySelector('.fav-star');
-            if (star) star.textContent = isFav ? '⭐' : '☆';
-            btn.classList.toggle('is-favorite', isFav);
-            btn.style.order = isFav ? '0' : '1';
-        });
-    }
-
-    // ----- Histórico Diário -----
-    function getTodayKey() { return new Date().toISOString().split('T')[0]; }
-    function getDailyHistory() {
-        return JSON.parse(localStorage.getItem(LS_DAILY_HIST) || '{}');
-    }
-    function recordFocusCycleHistory(focusSecs) {
-        const today = getTodayKey();
-        const h = getDailyHistory();
-        if (!h[today]) h[today] = { cycles: 0, focusSecs: 0, pauseSecs: 0 };
-        h[today].cycles++;
-        h[today].focusSecs = (h[today].focusSecs || 0) + focusSecs;
-        // manter apenas últimos 7 dias
-        const keys = Object.keys(h).sort();
-        if (keys.length > 7) delete h[keys[0]];
-        localStorage.setItem(LS_DAILY_HIST, JSON.stringify(h));
-        recordStreakForToday();
-        updateDashboard(h);
-    }
-    function recordPauseHistory(pauseSecs) {
-        const today = getTodayKey();
-        const h = getDailyHistory();
-        if (!h[today]) h[today] = { cycles: 0, focusSecs: 0, pauseSecs: 0 };
-        h[today].pauseSecs = (h[today].pauseSecs || 0) + pauseSecs;
-        localStorage.setItem(LS_DAILY_HIST, JSON.stringify(h));
-        if (dashboardOpen) updateDashboard(h);
-    }
-
-    // ----- Dashboard & Chart -----
-    function initFocusChart() {
-        const canvas = document.getElementById('focus-chart');
-        if (!canvas || typeof Chart === 'undefined') return;
-        if (focusChartInstance) { focusChartInstance.destroy(); focusChartInstance = null; }
-        const isDark = !document.body.classList.contains('light-mode')
-                    && !document.body.classList.contains('minimal-theme');
-        const legendColor = isDark ? '#AAA' : '#666';
-        focusChartInstance = new Chart(canvas, {
-            type: 'doughnut',
-            data: {
-                labels: ['Foco', 'Pausa'],
-                datasets: [{ data: [1, 0], backgroundColor: ['#03DAC5', '#BB86FC'], borderWidth: 0, hoverOffset: 4 }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom', labels: { color: legendColor, font: { size: 11 }, padding: 12 } }
-                }
-            }
-        });
-    }
-    function updateDashboard(histArg) {
-        const h   = histArg || getDailyHistory();
-        const d   = h[getTodayKey()] || { cycles: 0, focusSecs: 0, pauseSecs: 0 };
-        const min = Math.floor((d.focusSecs || 0) / 60);
-        if (statCyclesToday) statCyclesToday.textContent = d.cycles;
-        if (statFocusTime)   statFocusTime.textContent   = min < 60 ? `${min}min` : `${Math.floor(min/60)}h${min%60}m`;
-        if (statStreakDash)  statStreakDash.textContent   = localStorage.getItem(LS_STREAK_COUNT) || '0';
-        if (focusChartInstance) {
-            const f = d.focusSecs || 0, p = d.pauseSecs || 0;
-            focusChartInstance.data.datasets[0].data = [f || 1, p];
-            focusChartInstance.update('none');
-        }
-    }
-
-    // ----- 4. O TIMER -----
-
-    function countdown() {
-        if (targetTime) {
-            const now = Date.now();
-            const timeLeft = Math.ceil((targetTime - now) / 1000);
-            currentTime = timeLeft;
-        } else {
-            currentTime--;
-        }
-
-        if (currentTime <= 0) {
-            currentTime = 0; 
-            clearInterval(timerInterval);
-            localStorage.removeItem(LS_TARGET_TIME); 
-
-            audioAlert.play();
-            sendNotification();
-
-            if (currentMode === 'focus') {
-                currentCycle++;
-                updateCycleDisplay();
-                // V1.3: registrar ciclo de foco no histórico
-                const cycleTimes = getTimesFromInputs();
-                recordFocusCycleHistory(cycleTimes.focus);
-                
-                if (currentCycle >= cyclesLimit) {
-                    currentCycle = 0;
-                    updateCycleDisplay();
-                    switchMode('long');
-                } else {
-                    switchMode('short');
-                }
-            } else {
-                // V1.3: registrar pausa no histórico
-                const pauseTimes = getTimesFromInputs();
-                recordPauseHistory(currentMode === 'short' ? pauseTimes.short : pauseTimes.long);
-                switchMode('focus');
-            }
-            
-            if (isAutoStart) {
-                startTimerLogic(true); 
-            } else {
-                stopAllSounds();
-                isPaused = true;
-                updateDisplay();
-                resetFavicon();
-                saveSettings(); 
-            }
-            return;
-        }
-
-        updateDisplay();
-    }
-
-    // ----- 5. EVENT LISTENERS -----
-
-    btnStartPause.addEventListener('click', () => {
-        if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
-            Notification.requestPermission();
-        }
-
-        if (isPaused) {
-            if (currentTime <= 0) initTimer(); 
-            startTimerLogic(true); 
-        } else {
-            isPaused = true;
-            clearInterval(timerInterval);
-            stopAllSounds();
-            
-            localStorage.removeItem(LS_TARGET_TIME);
-            saveSettings();
-            
-            updateDisplay();
-            resetFavicon();
-        }
-    });
-
-    btnSkip.addEventListener('click', () => {
-        clearInterval(timerInterval);
-        stopAllSounds();
-        isPaused = true; 
-        localStorage.removeItem(LS_TARGET_TIME); 
-        
-        if (currentMode === 'focus') {
-            currentCycle++;
-            updateCycleDisplay();
-
-            if (currentCycle >= cyclesLimit) {
-                currentCycle = 0;
-                updateCycleDisplay();
-                switchMode('long');
-            } else {
-                switchMode('short');
-            }
-        } else {
-            switchMode('focus');
-        }
-
-        updateDisplay();
-        updateFavicon(currentMode);
-        saveSettings();
-    });
-
-    btnReset.addEventListener('click', () => {
-        isPaused = true;
-        clearInterval(timerInterval);
-        stopAllSounds();
-        currentCycle = 0;
-        localStorage.removeItem(LS_TARGET_TIME); 
-        
-        initTimer();
-        resetFavicon();
-        saveSettings();
-    });
-
-    autoStartToggle.addEventListener('change', () => {
-        isAutoStart = autoStartToggle.checked;
-        saveSettings();
-    });
-    
-    cyclesInput.addEventListener('input', () => {
-        cyclesLimit = parseInt(cyclesInput.value, 10);
-        if (cyclesLimit < 1) cyclesLimit = 1; 
-        updateCycleDisplay();
-        saveSettings();
-    });
-
-    // Listener do Seletor de Idioma
-    languageSelect.addEventListener('change', (e) => {
-        updateLanguage(e.target.value);
-        saveSettings();
-    });
-
-    timeInputs.forEach(input => {
-        input.addEventListener('input', () => {
-            if (input.id === 'cycles-input') return;
-            const inputMode = input.getAttribute('data-mode');
-            
-            if (inputMode === 'focus-h' || inputMode === 'focus-m') {
-                if (currentMode === 'focus') {
-                    switchMode('focus');
-                }
-            } else if (inputMode === currentMode) {
-                switchMode(currentMode);
-            }
-            saveSettings();
-        });
-    });
-
-    // ----- NOVOS LISTENERS V1.3 -----
-
-    // Menu do usuário
-    btnUserMenu.addEventListener('click', e => {
-        e.stopPropagation();
-        userDropdown.classList.toggle('hidden');
-    });
-    document.addEventListener('click', e => {
-        const area = document.getElementById('user-menu-area');
-        if (area && !area.contains(e.target)) userDropdown.classList.add('hidden');
-    });
-
-    // Botões de Tema
-    themeButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (btn.classList.contains('locked')) {
-                showToast('🔒 Tema exclusivo! Entre com sua conta Google para desbloquear.');
-                return;
-            }
-            applyTheme(btn.dataset.theme);
-            saveSettings();
-            userDropdown.classList.add('hidden');
-        });
-    });
-
-    // Login com Google
-    btnLoginGoogle.addEventListener('click', async () => {
-        if (!firebaseAuth) {
-            showToast('⚠️ Firebase não configurado. Edite FIREBASE_CONFIG em script.js', 4000);
-            showLoginStatus('Firebase ainda não foi inicializado neste app.', 'error');
-            return;
-        }
-
-        if (window.location.protocol === 'file:') {
-            showToast('⚠️ Abra via servidor local (ex: Live Server) para usar login Google.', 5000);
-            showLoginStatus('Abra por servidor local (ex: Live Server) para habilitar o login.', 'warning');
-            return;
-        }
-
-        clearLoginStatus();
-        updateLoginMotivation();
-
-        try {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            await firebaseAuth.signInWithPopup(provider);
-            showLoginStatus('Login efetuado com sucesso. Preparando sua sessão...', 'success');
-        } catch (e) {
-            console.error('FocoWave Firebase Auth error:', e);
-
-            if (e.code === 'auth/unauthorized-domain') {
-                showToast(getAuthErrorMessage(e), 8000);
-                showLoginStatus(getAuthErrorMessage(e), 'warning');
-                setTimeout(() => {
-                    const url = `https://console.firebase.google.com/project/${FIREBASE_CONFIG.projectId}/authentication/settings`;
-                    window.open(url, '_blank');
-                }, 800);
-                return;
-            }
-
-            if (e.code === 'auth/configuration-not-found') {
-                showToast(getAuthErrorMessage(e), 7000);
-                showLoginStatus(getAuthErrorMessage(e), 'warning');
-                setTimeout(() => {
-                    const url = `https://console.firebase.google.com/project/${FIREBASE_CONFIG.projectId}/authentication/providers`;
-                    window.open(url, '_blank');
-                }, 800);
-                return;
-            }
-
-            if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
-                try {
-                    showToast(getAuthErrorMessage(e), 3500);
-                    showLoginStatus('Popup bloqueado. Tentando login por redirecionamento...', 'warning');
-                    const provider = new firebase.auth.GoogleAuthProvider();
-                    await firebaseAuth.signInWithRedirect(provider);
-                    return;
-                } catch (redirectError) {
-                    console.error('FocoWave Firebase redirect error:', redirectError);
-                    showToast(getAuthErrorMessage(redirectError), 6000);
-                    showLoginStatus(getAuthErrorMessage(redirectError), 'error');
-                    return;
-                }
-            }
-
-            const friendlyMessage = getAuthErrorMessage(e);
-            if (e.code !== 'auth/popup-closed-by-user') {
-                showToast(friendlyMessage, 6000);
-                showLoginStatus(friendlyMessage, 'error');
-            }
-        }
-    });
-
-    // Continuar como visitante
-    btnContinueGuest.addEventListener('click', () => {
-        localStorage.setItem(LS_USER_MODE, 'guest');
-        userMode = 'guest';
-        hideLoginOverlay();
-        updateUserUI(null);
-    });
-
-    // Logout (dropdown)
-    btnLogoutDropdown.addEventListener('click', async () => {
-        if (firebaseAuth && currentUser) await firebaseAuth.signOut();
-        localStorage.removeItem(LS_USER_MODE);
-        currentUser = null;
-        userMode    = null;
-        updateUserUI(null);
-        userDropdown.classList.add('hidden');
-        showLoginOverlay();
-    });
-
-    // Fazer login (a partir do dropdown)
-    btnLoginDropdown.addEventListener('click', () => {
-        userDropdown.classList.add('hidden');
-        showLoginOverlay();
-    });
-
-    // Dashboard toggle
-    btnDashboardToggle.addEventListener('click', () => {
-        dashboardOpen = !dashboardOpen;
-        dashboardBody.classList.toggle('collapsed', !dashboardOpen);
-        btnDashboardToggle.textContent = dashboardOpen ? '▲' : '▼';
-        if (dashboardOpen) {
-            if (!focusChartInstance) initFocusChart();
-            updateDashboard();
-        }
-    });
-
-    // Ajuda do dashboard
-    btnDashboardHelp.addEventListener('click', e => {
-        e.stopPropagation();
-        dashboardHelpPanel.classList.toggle('hidden');
-    });
-    btnCloseHelp.addEventListener('click', () => {
-        dashboardHelpPanel.classList.add('hidden');
-    });
-
-    soundButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            currentSound = button.getAttribute('data-sound');
-            soundButtons.forEach(btn => btn.classList.remove('active'));
-            button.classList.add('active');
-            
-            if (!isPaused && currentMode === 'focus') {
-                playCurrentSound();
-            }
-            saveSettings();
-        });
-    });
-
-    volumeSlider.addEventListener('input', () => {
-        const volume = volumeSlider.value;
-        audioRain.volume = volume;
-        audioCafe.volume = volume;
-        audioNoise.volume = volume;
-        audioPiano.volume = volume;
-        audioNature.volume = volume;
-        audioWeightless.volume = volume;
-        audioWaves.volume = volume;
-        audioDreams.volume = volume;
-    });
-
-    // ----- 6. INICIALIZAÇÃO -----
-    loadSettings();
-
-    if (isPaused) {
-        updateDisplay();
-        updateCycleDisplay();
-    }
-    
-    const activeSoundButton = document.querySelector(`.sound-btn[data-sound="${currentSound}"]`);
-    if (activeSoundButton) {
-        activeSoundButton.classList.add('active');
-    }
-
-    // === V1.3: Inicializar novas funcionalidades ===
-
-    // Firebase Auth observer
-    if (firebaseAuth) {
-        firebaseAuth.onAuthStateChanged(user => {
-            if (user) {
-                currentUser = user;
-                userMode    = 'logged';
-                localStorage.setItem(LS_USER_MODE, 'logged');
-                hideLoginOverlay();
-                updateUserUI(user);
-                themeButtons.forEach(btn => btn.classList.remove('locked'));
-            } else {
-                currentUser = null;
-                if (userMode === 'logged') updateUserUI(null);
-            }
-        });
-    }
-
-    // Verificar modo salvo
-    const savedUserMode = localStorage.getItem(LS_USER_MODE);
-    if (savedUserMode === 'guest') {
-        userMode = 'guest';
-        hideLoginOverlay();
-        updateUserUI(null);
-    } else if (savedUserMode === 'logged' && !firebaseAuth) {
-        // Firebase não configurado mas ja teve login → tratar como visitante
-        hideLoginOverlay();
-        updateUserUI(null);
-    } else if (!savedUserMode) {
-        // Primeira visita → exibir overlay
-        showLoginOverlay();
-    }
-
-    // Carregar favoritos
-    loadFavorites();
-
-    // Streak e Dashboard inicial
-    updateStreakDisplay();
+};
+
+const $ = (id) => document.getElementById(id);
+
+const display = $('timer-display');
+const btnStartPause = $('btn-start-pause');
+const faviconElement = document.querySelector("link[rel~='icon']");
+const autoStartToggle = $('auto-start-toggle');
+const languageSelect = $('language-select');
+const focusHourInput = $('focus-hour-input');
+const focusMinInput = $('focus-min-input');
+const shortInput = $('short-input');
+const longInput = $('long-input');
+const cyclesInput = $('cycles-input');
+const timeInputs = document.querySelectorAll('.time-config input');
+const volumeSlider = $('volume-slider');
+const soundList = $('sound-buttons');
+const ambientAudio = $('audio-ambient');
+const alertAudio = $('audio-alert');
+const loginOverlay = $('login-overlay');
+const loginStatus = $('login-status-message');
+const btnUserMenu = $('btn-user-menu');
+const userDropdown = $('user-dropdown');
+const themeButtons = document.querySelectorAll('.theme-btn');
+const btnDashboardToggle = $('btn-dashboard-toggle');
+const btnDashboardHelp = $('btn-dashboard-help');
+const dashboardBody = $('dashboard-body');
+const helpPanel = $('dashboard-help-panel');
+
+// ----- Estado -----
+
+let currentMode = 'focus';
+let currentTime = 0; // segundos restantes
+let sessionSecs = 0; // duração planejada da etapa atual
+let targetTime = null; // instante do fim, enquanto o timer roda
+let timerInterval = null;
+let isPaused = true;
+let currentCycle = 0;
+let currentSound = 'none';
+let currentTheme = 'dark';
+let currentLang = 'pt';
+let currentUser = null;
+let ownerId = store.get(KEYS.userId); // conta dona dos dados pessoais; null = visitante
+let favoriteSounds = [];
+let focusChart = null;
+let greetingInterval = null;
+let toastTimeout = null;
+
+// ----- Textos -----
+
+function t(key, ...args) {
+    const text = Translations[currentLang][key];
+    return typeof text === 'function' ? text(...args) : text;
+}
+
+function randomText(key) {
+    const list = t(key);
+    return list[Math.floor(Math.random() * list.length)];
+}
+
+function setLabel(element, text) {
+    element.setAttribute('aria-label', text);
+    element.title = text;
+}
+
+function updateLanguage(lang) {
+    currentLang = lang;
+    languageSelect.value = lang;
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+    document.body.classList.toggle('es-mode', lang === 'es');
+
+    document.querySelectorAll('[data-lang-key]').forEach((el) => { el.textContent = t(el.dataset.langKey); });
+    document.querySelectorAll('[data-lang-label]').forEach((el) => setLabel(el, t(el.dataset.langLabel)));
+    $('login-subtitle-text').textContent = randomText('motivation');
+
+    updateSoundButtons();
+    updateThemeButtons();
+    updateCycleDisplay();
+    updateDisplay();
     updateDashboard();
+    if (currentUser) renderGreeting();
+}
 
-    function unlockAudioContext() {
-        if (!audioContext) {
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioContext.state === 'suspended') {
-            audioContext.resume();
-        }
-        document.body.removeEventListener('click', unlockAudioContext);
-        document.body.removeEventListener('touchstart', unlockAudioContext);
+function showToast(message, duration = 3000) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ----- Tempos configurados -----
+
+// Lê o campo dentro dos limites do próprio HTML (min, max e valor padrão).
+function numberOf(input) {
+    return Core.clampInt(input.value, Number(input.min), Number(input.max), Number(input.defaultValue));
+}
+
+function configuredSecs(mode) {
+    if (mode === 'short') return numberOf(shortInput) * 60;
+    if (mode === 'long') return numberOf(longInput) * 60;
+    return Math.max(60, numberOf(focusHourInput) * 3600 + numberOf(focusMinInput) * 60);
+}
+
+// Mostra no campo o valor que está valendo de fato.
+function normalizeInputs() {
+    timeInputs.forEach((input) => { input.value = numberOf(input); });
+    if (numberOf(focusHourInput) === 0 && numberOf(focusMinInput) === 0) focusMinInput.value = 1;
+}
+
+function saveSettings() {
+    store.set(KEYS.focusH, numberOf(focusHourInput));
+    store.set(KEYS.focusM, numberOf(focusMinInput));
+    store.set(KEYS.times, JSON.stringify({ short: numberOf(shortInput), long: numberOf(longInput) }));
+    store.set(KEYS.cyclesLimit, numberOf(cyclesInput));
+    store.set(KEYS.sound, currentSound);
+    store.set(KEYS.cycle, currentCycle);
+    store.set(KEYS.theme, currentTheme);
+    store.set(KEYS.autoStart, autoStartToggle.checked);
+    store.set(KEYS.lang, currentLang);
+    store.set(KEYS.mode, currentMode);
+    store.set(KEYS.sessionSecs, sessionSecs);
+    if (isPaused) store.set(KEYS.remaining, currentTime);
+}
+
+function loadSettings() {
+    const oneOf = (value, options, fallback) => (options.includes(value) ? value : fallback);
+    const breaks = Core.parseJson(store.get(KEYS.times), (value) => value !== null && typeof value === 'object', {});
+
+    focusHourInput.value = store.get(KEYS.focusH) ?? focusHourInput.defaultValue;
+    focusMinInput.value = store.get(KEYS.focusM) ?? focusMinInput.defaultValue;
+    shortInput.value = breaks.short ?? shortInput.defaultValue;
+    longInput.value = breaks.long ?? longInput.defaultValue;
+    cyclesInput.value = store.get(KEYS.cyclesLimit) ?? cyclesInput.defaultValue;
+    normalizeInputs();
+
+    autoStartToggle.checked = store.get(KEYS.autoStart) === 'true';
+    currentSound = oneOf(store.get(KEYS.sound), SOUNDS.map((sound) => sound.id), 'none');
+    currentLang = oneOf(store.get(KEYS.lang), Object.keys(Translations), 'pt');
+    currentMode = oneOf(store.get(KEYS.mode), MODES, 'focus');
+    currentCycle = Core.clampInt(store.get(KEYS.cycle), 0, Number(cyclesInput.max), 0);
+    sessionSecs = Core.clampInt(store.get(KEYS.sessionSecs), 1, MAX_SESSION_SECS, configuredSecs(currentMode));
+    currentTime = Core.clampInt(store.get(KEYS.remaining), 1, sessionSecs, sessionSecs);
+    applyTheme(oneOf(store.get(KEYS.theme), Object.keys(THEME_CLASSES), 'dark'));
+}
+
+// Retoma um timer que estava rodando quando a página foi fechada.
+function resumeTimer() {
+    const saved = Number(store.get(KEYS.target));
+    if (!saved || saved > Date.now() + MAX_SESSION_SECS * 1000) {
+        store.remove(KEYS.target);
+        return;
+    }
+    targetTime = saved;
+    isPaused = false;
+    if (saved > Date.now()) startTimer(false);
+    tick();
+}
+
+// ----- Timer -----
+
+function updateCycleDisplay() {
+    $('cycle-counter').textContent = t('cycle_count', currentCycle, numberOf(cyclesInput));
+}
+
+function updateDisplay() {
+    display.textContent = Core.formatTime(currentTime);
+    document.title = `${display.textContent} - FocoWave`;
+    document.body.dataset.mode = currentMode;
+    if (!isPaused) btnStartPause.textContent = t('btn_pause');
+    else btnStartPause.textContent = t(currentMode === 'focus' ? 'btn_start_focus' : 'btn_start_pause');
+}
+
+function updateFavicon() {
+    const color = currentMode === 'focus' ? '%2303DAC5' : '%23FFC107';
+    faviconElement.href = isPaused
+        ? FAVICON
+        : `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${color}"/></svg>`;
+}
+
+function switchMode(mode) {
+    currentMode = mode;
+    sessionSecs = configuredSecs(mode);
+    currentTime = sessionSecs;
+}
+
+function startTimer(newTarget = true) {
+    clearInterval(timerInterval);
+    isPaused = false;
+    if (newTarget) {
+        targetTime = Date.now() + currentTime * 1000;
+        store.set(KEYS.target, targetTime);
+    }
+    timerInterval = setInterval(tick, 1000);
+    updateSound();
+    updateFavicon();
+    updateDisplay();
+    saveSettings();
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    isPaused = true;
+    targetTime = null;
+    store.remove(KEYS.target);
+    updateSound();
+    updateFavicon();
+    updateCycleDisplay();
+    updateDisplay();
+    saveSettings();
+}
+
+function resetTimer() {
+    currentCycle = 0;
+    switchMode('focus');
+    stopTimer();
+}
+
+function tick() {
+    currentTime = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
+    if (currentTime === 0) finishSession();
+    else updateDisplay();
+}
+
+// Vai para a próxima etapa da sequência foco → pausa → foco.
+function advanceMode() {
+    if (currentMode !== 'focus') {
+        switchMode('focus');
+        return;
+    }
+    currentCycle++;
+    if (currentCycle >= numberOf(cyclesInput)) {
+        currentCycle = 0;
+        switchMode('long');
+    } else {
+        switchMode('short');
+    }
+}
+
+function finishSession() {
+    const endedAt = new Date(targetTime); // pode ter terminado com a página fechada
+    const endedMode = currentMode;
+
+    alertAudio.play().catch(() => {}); // o navegador pode bloquear antes de um clique
+    sendNotification(endedMode);
+    if (endedMode === 'focus') {
+        record(endedAt, { cycles: 1, focusSecs: sessionSecs });
+        recordStreak(endedAt);
+    } else {
+        record(endedAt, { pauseSecs: sessionSecs });
     }
 
-    document.body.addEventListener('click', unlockAudioContext);
-    document.body.addEventListener('touchstart', unlockAudioContext);
+    advanceMode();
+    if (autoStartToggle.checked) {
+        startTimer();
+        updateCycleDisplay();
+    } else {
+        stopTimer();
+    }
+}
 
+// Pular registra só o tempo que já passou: não conta como ciclo nem para a sequência.
+function skipSession() {
+    if (!isPaused) currentTime = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
+    const elapsed = sessionSecs - currentTime;
+    if (elapsed > 0) record(new Date(), currentMode === 'focus' ? { focusSecs: elapsed } : { pauseSecs: elapsed });
+    advanceMode();
+    stopTimer();
+}
+
+function sendNotification(endedMode) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const next = endedMode === 'focus' ? 'pause' : 'focus';
+    try {
+        new Notification(t(`notif_title_${next}`), { body: t(`notif_body_${next}`), icon: FAVICON });
+    } catch {
+        // Alguns celulares não permitem notificações criadas pela página.
+    }
+}
+
+// ----- Sons -----
+
+function updateSound() {
+    const sound = SOUNDS.find((item) => item.id === currentSound);
+    if (isPaused || currentMode !== 'focus' || !sound.file) {
+        ambientAudio.pause();
+        return;
+    }
+    const src = `assets/sound/${sound.file}`;
+    if (ambientAudio.getAttribute('src') !== src) ambientAudio.src = src;
+    ambientAudio.volume = volumeSlider.value;
+    ambientAudio.play().catch((e) => {
+        if (e.name !== 'AbortError') console.warn('FocoWave: som não iniciado.', e.message);
+    });
+}
+
+function createSoundButtons() {
+    SOUNDS.forEach(({ id }) => {
+        const item = document.createElement('div');
+        item.className = 'sound-item';
+        item.dataset.sound = id;
+
+        const button = document.createElement('button');
+        button.className = 'sound-btn';
+        button.addEventListener('click', () => {
+            currentSound = id;
+            updateSoundButtons();
+            updateSound();
+            saveSettings();
+        });
+        item.append(button);
+
+        if (id !== 'none') {
+            const star = document.createElement('button');
+            star.className = 'fav-star';
+            star.addEventListener('click', () => toggleFavorite(id));
+            item.append(star);
+        }
+        soundList.append(item);
+    });
+}
+
+function updateSoundButtons() {
+    soundList.querySelectorAll('.sound-item').forEach((item) => {
+        const id = item.dataset.sound;
+        const name = t(`sound_${id}`);
+        const isFavorite = favoriteSounds.includes(id);
+        const button = item.querySelector('.sound-btn');
+        const star = item.querySelector('.fav-star');
+
+        button.textContent = name;
+        button.classList.toggle('active', id === currentSound);
+        button.classList.toggle('is-favorite', isFavorite);
+        button.setAttribute('aria-pressed', id === currentSound);
+        if (star) {
+            star.textContent = isFavorite ? '⭐' : '☆';
+            star.setAttribute('aria-pressed', isFavorite);
+            setLabel(star, t('favorite', name));
+        }
+    });
+}
+
+// "Nenhum" primeiro, depois os favoritos e o resto. A ordem do teclado acompanha a da tela.
+function sortSounds() {
+    const focused = document.activeElement;
+    const rank = (item) => (item.dataset.sound === 'none' ? 0 : favoriteSounds.includes(item.dataset.sound) ? 1 : 2);
+    const original = (item) => SOUNDS.findIndex((sound) => sound.id === item.dataset.sound);
+    soundList.append(...[...soundList.children].sort((a, b) => rank(a) - rank(b) || original(a) - original(b)));
+    if (soundList.contains(focused)) focused.focus();
+}
+
+function toggleFavorite(id) {
+    const wasFavorite = favoriteSounds.includes(id);
+    favoriteSounds = wasFavorite ? favoriteSounds.filter((item) => item !== id) : [...favoriteSounds, id];
+    store.set(personalKey(PERSONAL.favorites), JSON.stringify(favoriteSounds));
+    updateSoundButtons();
+    sortSounds();
+    showToast(t(wasFavorite ? 'favorite_removed' : 'favorite_added'));
+}
+
+// ----- Dados pessoais: favoritos, sequência e histórico -----
+
+function personalKey(key) {
+    return ownerId ? `${key}:${ownerId}` : key;
+}
+
+function loadPersonalData() {
+    favoriteSounds = Core.parseJson(store.get(personalKey(PERSONAL.favorites)), Array.isArray, []);
+    updateSoundButtons();
+    sortSounds();
+    updateDashboard();
+}
+
+function setOwner(userId) {
+    ownerId = userId;
+    if (userId) store.set(KEYS.userId, userId);
+    else store.remove(KEYS.userId);
+    loadPersonalData();
+}
+
+// Até a V1.3 os dados não tinham dono. Se o último uso foi com login, eles são dessa conta.
+function adoptOldData(userId) {
+    Object.values(PERSONAL).forEach((key) => {
+        const value = store.get(key);
+        const newKey = `${key}:${userId}`;
+        if (value === null || store.get(newKey) !== null) return;
+        store.set(newKey, value);
+        store.remove(key);
+    });
+}
+
+function getHistory() {
+    return Core.parseHistory(store.get(personalKey(PERSONAL.history)));
+}
+
+function record(date, amounts) {
+    const history = Core.addToHistory(getHistory(), date, amounts);
+    store.set(personalKey(PERSONAL.history), JSON.stringify(history));
+    updateDashboard();
+}
+
+function getStreak() {
+    return {
+        date: store.get(personalKey(PERSONAL.streakDate)) ?? '',
+        count: Core.clampInt(store.get(personalKey(PERSONAL.streakCount)), 0, 100000, 0)
+    };
+}
+
+function recordStreak(date) {
+    const before = getStreak();
+    const after = Core.advanceStreak(before, date);
+    if (after === before) return;
+    store.set(personalKey(PERSONAL.streakDate), after.date);
+    store.set(personalKey(PERSONAL.streakCount), after.count);
+    updateDashboard();
+    if (after.count > 1) showToast(t('streak_toast', after.count));
+}
+
+// ----- Resumo do dia -----
+
+function updateDashboard() {
+    const now = new Date();
+    const today = getHistory()[Core.dayKey(now)] ?? { cycles: 0, focusSecs: 0, pauseSecs: 0 };
+    const streak = Core.currentStreak(getStreak(), now);
+
+    $('streak-count').textContent = streak;
+    $('stat-streak-dash').textContent = streak;
+    $('stat-cycles-today').textContent = today.cycles;
+    $('stat-focus-time').textContent = Core.formatMinutes(today.focusSecs);
+    $('focus-chart').setAttribute(
+        'aria-label',
+        `${t('chart_focus')}: ${Core.formatMinutes(today.focusSecs)}. ${t('chart_pause')}: ${Core.formatMinutes(today.pauseSecs)}.`
+    );
+
+    if (!focusChart) return;
+    const isLight = currentTheme === 'light' || currentTheme === 'minimal';
+    focusChart.data.labels = [t('chart_focus'), t('chart_pause')];
+    focusChart.data.datasets[0].data = [today.focusSecs, today.pauseSecs];
+    focusChart.options.plugins.legend.labels.color = isLight ? '#666' : '#AAA';
+    focusChart.update('none');
+}
+
+async function createChart() {
+    try {
+        await loadLibrary('chart');
+    } catch {
+        $('focus-chart').parentElement.classList.add('hidden'); // os números continuam visíveis
+        return;
+    }
+    focusChart ??= new Chart($('focus-chart'), {
+        type: 'doughnut',
+        data: { labels: [], datasets: [{ data: [], backgroundColor: ['#03DAC5', '#BB86FC'], borderWidth: 0, hoverOffset: 4 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } },
+                tooltip: { callbacks: { label: (item) => ` ${item.label}: ${Core.formatMinutes(item.raw)}` } }
+            }
+        }
+    });
+    updateDashboard();
+}
+
+function toggleDashboard(open) {
+    dashboardBody.classList.toggle('collapsed', !open);
+    dashboardBody.inert = !open;
+    btnDashboardToggle.textContent = open ? '▲' : '▼';
+    btnDashboardToggle.setAttribute('aria-expanded', open);
+    if (open && !focusChart) createChart();
+    if (open) updateDashboard();
+}
+
+function toggleHelp(open) {
+    if (open) toggleDashboard(true);
+    helpPanel.classList.toggle('hidden', !open);
+    btnDashboardHelp.setAttribute('aria-expanded', open);
+}
+
+// ----- Tema -----
+
+function applyTheme(theme) {
+    document.body.classList.remove(...Object.values(THEME_CLASSES).filter(Boolean));
+    if (THEME_CLASSES[theme]) document.body.classList.add(THEME_CLASSES[theme]);
+    currentTheme = theme;
+    updateThemeButtons();
+    updateDashboard();
+}
+
+function updateThemeButtons() {
+    themeButtons.forEach((button) => {
+        const name = t(`theme_${button.dataset.theme}`);
+        const isActive = button.dataset.theme === currentTheme;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', isActive);
+        setLabel(button, button.classList.contains('locked') ? t('theme_locked', name) : name);
+    });
+}
+
+// ----- Menu do usuário -----
+
+function toggleUserMenu(open) {
+    userDropdown.classList.toggle('hidden', !open);
+    btnUserMenu.setAttribute('aria-expanded', open);
+}
+
+function renderGreeting() {
+    const greet = randomText('greetings');
+    $('user-greeting-text').textContent = greet(currentUser.displayName || t('user_fallback'));
+}
+
+function updateUserUI() {
+    const user = currentUser;
+    const photo = user?.photoURL;
+
+    ['user-avatar-mini', 'user-avatar-welcome', 'dropdown-avatar'].forEach((id) => {
+        $(id).classList.toggle('hidden', !photo);
+        if (photo) $(id).src = photo;
+        else $(id).removeAttribute('src');
+    });
+    $('user-icon-default').classList.toggle('hidden', Boolean(photo));
+    $('dropdown-user-info').classList.toggle('hidden', !user);
+    $('user-welcome').classList.toggle('hidden', !user);
+    $('btn-logout-dropdown').classList.toggle('hidden', !user);
+    $('btn-login-dropdown').classList.toggle('hidden', Boolean(user));
+    $('dropdown-name').textContent = user ? user.displayName || t('user_fallback') : '';
+    $('dropdown-email').textContent = user?.email ?? '';
+
+    clearInterval(greetingInterval);
+    if (user) {
+        renderGreeting();
+        greetingInterval = setInterval(renderGreeting, 15000);
+    }
+
+    themeButtons.forEach((button) => {
+        button.classList.toggle('locked', !user && LOCKED_THEMES.includes(button.dataset.theme));
+    });
+    if (!user && LOCKED_THEMES.includes(currentTheme)) {
+        applyTheme('dark');
+        saveSettings();
+    }
+    updateThemeButtons();
+}
+
+// ----- Login -----
+
+const libraryPromises = {};
+
+function loadLibrary(name) {
+    libraryPromises[name] ??= new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = LIBRARIES[name].src;
+        script.integrity = LIBRARIES[name].integrity;
+        script.crossOrigin = 'anonymous';
+        script.onload = resolve;
+        script.onerror = () => {
+            script.remove();
+            delete libraryPromises[name]; // permite tentar de novo
+            reject(Object.assign(new Error(`Falha ao carregar ${script.src}`), { code: 'auth/network-request-failed' }));
+        };
+        document.head.append(script);
+    });
+    return libraryPromises[name];
+}
+
+let firebaseAuth = null;
+
+async function loadFirebase() {
+    await loadLibrary('firebaseApp');
+    await loadLibrary('firebaseAuth');
+    if (!firebaseAuth) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseAuth = firebase.auth();
+        firebaseAuth.onAuthStateChanged((user) => (user ? signedIn(user) : signedOut()));
+    }
+    return firebaseAuth;
+}
+
+// Baixa o Firebase com antecedência, sem atrapalhar quem está offline.
+function preloadFirebase() {
+    loadFirebase().catch((e) => console.warn('FocoWave: login indisponível.', e.message));
+}
+
+function signedIn(user) {
+    if (store.get(KEYS.userMode) === 'logged' && !store.get(KEYS.userId)) adoptOldData(user.uid);
+    currentUser = user;
+    store.set(KEYS.userMode, 'logged');
+    setOwner(user.uid);
+    updateUserUI();
+    loginOverlay.close();
+}
+
+// Chamada também ao abrir a página sem conta; só age se havia um login.
+function signedOut() {
+    if (!currentUser && !['logged', 'redirect'].includes(store.get(KEYS.userMode))) return;
+    currentUser = null;
+    store.remove(KEYS.userMode);
+    setOwner(null);
+    updateUserUI();
+    openLogin();
+}
+
+function continueAsGuest() {
+    currentUser = null;
+    store.set(KEYS.userMode, 'guest');
+    setOwner(null);
+    updateUserUI();
+    loginOverlay.close();
+}
+
+function openLogin() {
+    toggleUserMenu(false);
+    showLoginStatus('');
+    $('login-subtitle-text').textContent = randomText('motivation');
+    if (!loginOverlay.open) loginOverlay.showModal();
+    preloadFirebase(); // já carregado, o clique abre o popup sem ser bloqueado
+}
+
+function showLoginStatus(message, type = 'warning') {
+    loginStatus.textContent = message;
+    loginStatus.className = `login-status-message ${message ? type : 'hidden'}`;
+}
+
+async function loginWithGoogle() {
+    showLoginStatus(t('login_loading'), 'success');
+    try {
+        const auth = await loadFirebase();
+        const provider = new firebase.auth.GoogleAuthProvider();
+        try {
+            await auth.signInWithPopup(provider);
+        } catch (e) {
+            if (e.code !== 'auth/popup-blocked') throw e;
+            const previousMode = store.get(KEYS.userMode);
+            store.set(KEYS.userMode, 'redirect');
+            try {
+                await auth.signInWithRedirect(provider);
+            } catch (redirectError) {
+                if (previousMode) store.set(KEYS.userMode, previousMode);
+                else store.remove(KEYS.userMode);
+                throw redirectError;
+            }
+        }
+    } catch (e) {
+        // O código ajuda quem administra o projeto; veja "Login com Google" no README.
+        console.error(`FocoWave: erro de login ${e.code} em ${location.hostname}`, e);
+        const messages = {
+            'auth/popup-closed-by-user': 'login_cancelled',
+            'auth/cancelled-popup-request': 'login_cancelled',
+            'auth/network-request-failed': 'login_network'
+        };
+        showLoginStatus(t(messages[e.code] ?? 'login_unavailable'));
+    }
+}
+
+// ----- Eventos -----
+
+btnStartPause.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    if (isPaused) {
+        startTimer();
+        return;
+    }
+    tick();
+    if (!isPaused) stopTimer();
 });
+$('btn-skip').addEventListener('click', skipSession);
+$('btn-reset').addEventListener('click', resetTimer);
+autoStartToggle.addEventListener('change', saveSettings);
+
+timeInputs.forEach((input) => {
+    input.addEventListener('input', () => {
+        // Com o timer rodando, o novo tempo vale a partir da próxima etapa.
+        if (isPaused && input.dataset.mode === currentMode) {
+            switchMode(currentMode);
+            updateDisplay();
+        }
+        updateCycleDisplay();
+        saveSettings();
+    });
+    input.addEventListener('change', () => {
+        normalizeInputs();
+        saveSettings();
+    });
+});
+
+languageSelect.addEventListener('change', () => {
+    updateLanguage(languageSelect.value);
+    saveSettings();
+});
+
+volumeSlider.addEventListener('input', () => { ambientAudio.volume = volumeSlider.value; });
+
+btnUserMenu.addEventListener('click', () => toggleUserMenu(userDropdown.classList.contains('hidden')));
+document.addEventListener('click', (e) => {
+    if (!$('user-menu-area').contains(e.target)) toggleUserMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || loginOverlay.open) return;
+    if (!userDropdown.classList.contains('hidden')) {
+        toggleUserMenu(false);
+        btnUserMenu.focus();
+    } else if (dashboardBody.contains(document.activeElement)) {
+        toggleHelp(false);
+        toggleDashboard(false);
+        btnDashboardToggle.focus();
+    }
+});
+
+themeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+        if (button.classList.contains('locked')) {
+            showToast(t('theme_locked_toast'));
+            return;
+        }
+        applyTheme(button.dataset.theme);
+        saveSettings();
+    });
+});
+
+$('btn-login-google').addEventListener('click', loginWithGoogle);
+$('btn-continue-guest').addEventListener('click', continueAsGuest);
+$('btn-login-dropdown').addEventListener('click', openLogin);
+$('btn-logout-dropdown').addEventListener('click', async () => {
+    resetTimer(); // o ciclo em andamento não pode cair na próxima conta
+    await firebaseAuth.signOut();
+});
+// Esc na primeira visita equivale a continuar como visitante.
+loginOverlay.addEventListener('cancel', () => {
+    if (!store.get(KEYS.userMode)) continueAsGuest();
+});
+
+btnDashboardToggle.addEventListener('click', () => toggleDashboard(dashboardBody.inert));
+btnDashboardHelp.addEventListener('click', () => toggleHelp(helpPanel.classList.contains('hidden')));
+$('btn-close-help').addEventListener('click', () => {
+    toggleHelp(false);
+    btnDashboardHelp.focus();
+});
+
+// ----- Início -----
+
+createSoundButtons();
+loadSettings();
+loadPersonalData();
+updateLanguage(currentLang);
+resumeTimer();
+
+const savedUserMode = store.get(KEYS.userMode);
+if (savedUserMode === 'guest') {
+    setOwner(null);
+    updateUserUI();
+} else if (savedUserMode === 'logged' || savedUserMode === 'redirect') {
+    preloadFirebase(); // a tela é atualizada em signedIn ou signedOut
+} else {
+    setOwner(null);
+    updateUserUI();
+    openLogin();
+}
