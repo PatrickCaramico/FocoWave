@@ -106,6 +106,9 @@
             </div>
           </div>
           <hr class="dropdown-divider" />
+          <button id="btn-notif-enable" class="dropdown-action hidden" data-lang-key="notif_enable">
+            🔔 Ativar avisos
+          </button>
           <button id="btn-logout-dropdown" class="dropdown-action hidden" data-lang-key="logout">
             🚪 Sair da conta
           </button>
@@ -227,26 +230,27 @@
         </button>
         <button id="btn-reset" data-lang-key="btn_reset">Reiniciar</button>
       </div>
+      <button id="btn-shortcuts" class="btn-link" aria-haspopup="dialog" data-lang-key="shortcuts">⌨️ Atalhos</button>
+
+      <!-- Aparece uma vez, quando o primeiro foco termina. -->
+      <div id="notif-prompt" class="notif-prompt hidden" role="status">
+        <p data-lang-key="notif_question"></p>
+        <button id="btn-notif-accept" class="btn-primary" data-lang-key="notif_accept"></button>
+        <button id="btn-notif-decline" class="btn-link" data-lang-key="notif_decline"></button>
+      </div>
 
       <div class="sound-picker">
         <h2 data-lang-key="label_sounds">Som de Fundo:</h2>
         <!-- Os botões são criados por script.js a partir da lista SOUNDS. -->
         <div id="sound-buttons" class="sound-buttons"></div>
-        <input
-          type="range"
-          id="volume-slider"
-          data-lang-label="volume"
-          min="0"
-          max="1"
-          step="0.1"
-          value="0.5"
-        />
+        <!-- Um volume para cada som ligado. -->
+        <div id="sound-volumes" class="sound-volumes"></div>
       </div>
 
       <!-- Dashboard de Produtividade -->
       <div class="dashboard-section">
         <div class="dashboard-header">
-          <h2 class="dashboard-title" data-lang-key="today">📊 Hoje</h2>
+          <h2 class="dashboard-title" data-lang-key="today">📊 Seu progresso</h2>
           <button
             id="btn-dashboard-toggle"
             class="btn-dashboard-toggle"
@@ -267,6 +271,7 @@
           </button>
         </div>
         <div id="dashboard-body" class="dashboard-body collapsed" inert>
+          <h3 class="dashboard-subtitle" data-lang-key="section_today">Hoje</h3>
           <div class="dashboard-stats">
             <div class="stat-item">
               <span class="stat-value" id="stat-cycles-today">0</span>
@@ -284,6 +289,30 @@
           <div class="chart-container">
             <canvas id="focus-chart" role="img"></canvas>
           </div>
+
+          <h3 class="dashboard-subtitle" data-lang-key="section_week">Esta semana</h3>
+          <div class="goal-config">
+            <label for="goal-input" data-lang-key="goal_label">Meta semanal</label>
+            <input type="number" id="goal-input" min="0" max="9999" value="0" aria-describedby="goal-hint" />
+            <select id="goal-unit" data-lang-label="goal_unit">
+              <option value="cycles" data-lang-key="goal_cycles">ciclos</option>
+              <option value="minutes" data-lang-key="goal_minutes">minutos</option>
+            </select>
+          </div>
+          <p id="goal-hint" class="dashboard-note" data-lang-key="goal_hint">Coloque 0 para ficar sem meta.</p>
+          <progress id="goal-bar" class="goal-bar hidden" aria-labelledby="goal-text"></progress>
+          <p id="goal-text" class="goal-text"></p>
+
+          <h3 class="dashboard-subtitle" data-lang-key="section_consistency">Constância</h3>
+          <div id="heatmap" class="heatmap" role="img"></div>
+          <div class="heatmap-legend" aria-hidden="true">
+            <span data-lang-key="heatmap_less">Menos</span>
+            <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
+            <span data-lang-key="heatmap_more">Mais</span>
+          </div>
+          <p id="heatmap-text" class="dashboard-note"></p>
+          <p id="streak-best" class="goal-text"></p>
+
           <div id="dashboard-help-panel" class="help-panel hidden">
             <p data-lang-key="help_text"></p>
             <button
@@ -298,7 +327,22 @@
       </div>
     </main>
 
-    <audio id="audio-ambient" loop preload="none"></audio>
+    <dialog id="shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title" data-lang-key="shortcuts_title">Atalhos do teclado</h2>
+      <dl>
+        <div><dt><kbd data-lang-key="key_space">Espaço</kbd></dt><dd data-lang-key="shortcut_space">Iniciar ou pausar</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd data-lang-key="shortcut_reset">Reiniciar</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd data-lang-key="shortcut_skip">Pular etapa</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd data-lang-key="shortcut_help">Abrir esta ajuda</dd></div>
+      </dl>
+      <p data-lang-key="shortcuts_note"></p>
+      <label class="shortcuts-toggle">
+        <input type="checkbox" id="shortcuts-enabled" checked />
+        <span data-lang-key="shortcuts_enabled">Usar atalhos</span>
+      </label>
+      <form method="dialog"><button class="btn-primary" data-lang-key="help_close">Entendi ✓</button></form>
+    </dialog>
+
     <audio
       id="audio-alert"
       src="assets/sound/notificacao.mp3"

@@ -1,10 +1,12 @@
-// Regras puras do FocoWave: tempo, datas, sequência e histórico.
+// Regras puras do FocoWave: tempo, datas, sequência, histórico, metas e sons.
 // Funciona no navegador (window.Core) e no Node (testes).
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else root.Core = factory();
 })(typeof self !== 'undefined' ? self : this, () => {
     const HISTORY_DAYS = 366;
+    const MAX_SOUNDS = 3;
+    const HEAT_MINUTES = [1, 30, 60, 120]; // mínimo de foco no dia para cada nível de cor
 
     const pad = (n) => String(n).padStart(2, '0');
 
@@ -85,5 +87,63 @@
         return streak.date === dayKey(date) || streak.date === dayKey(date, -1) ? streak.count : 0;
     }
 
-    return { formatTime, formatMinutes, clampInt, dayKey, parseJson, parseHistory, addToHistory, advanceStreak, currentStreak };
+    // Maior quantidade de dias seguidos com ciclo completo.
+    function longestStreak(history) {
+        let best = 0;
+        let run = 0;
+        let previous = null;
+        for (const day of Object.keys(history).filter((key) => history[key].cycles > 0).sort()) {
+            const [year, month, date] = day.split('-').map(Number);
+            run = previous === dayKey(new Date(year, month - 1, date), -1) ? run + 1 : 1;
+            best = Math.max(best, run);
+            previous = day;
+        }
+        return best;
+    }
+
+    // Quantos dias se passaram desde a segunda-feira.
+    const daysSinceMonday = (date) => (date.getDay() + 6) % 7;
+
+    // Soma da semana de "date", que começa na segunda-feira.
+    function weekTotals(history, date) {
+        const totals = { cycles: 0, focusSecs: 0 };
+        for (let offset = -daysSinceMonday(date); offset <= 0; offset++) {
+            const day = history[dayKey(date, offset)];
+            totals.cycles += day?.cycles ?? 0;
+            totals.focusSecs += day?.focusSecs ?? 0;
+        }
+        return totals;
+    }
+
+    // Dias das últimas semanas, da segunda-feira mais antiga até hoje.
+    function heatmap(history, date, weeks) {
+        const days = [];
+        for (let offset = -daysSinceMonday(date) - 7 * (weeks - 1); offset <= 0; offset++) {
+            const day = dayKey(date, offset);
+            const focusSecs = history[day]?.focusSecs ?? 0;
+            days.push({ day, focusSecs, level: HEAT_MINUTES.filter((minutes) => focusSecs >= minutes * 60).length });
+        }
+        return days;
+    }
+
+    // goal = { unit: 'cycles' ou 'minutes', target }; target 0 = sem meta
+    function parseGoal(text) {
+        const goal = parseJson(text, isObject, {});
+        return { unit: goal.unit === 'minutes' ? 'minutes' : 'cycles', target: clampInt(goal.target, 0, 9999, 0) };
+    }
+
+    function goalProgress(goal, totals) {
+        const done = goal.unit === 'minutes' ? Math.floor(totals.focusSecs / 60) : totals.cycles;
+        return { done, reached: goal.target > 0 && done >= goal.target };
+    }
+
+    // mix = { som: volume de 0 a 1 }, com no máximo MAX_SOUNDS sons conhecidos
+    function parseMix(text, knownSounds) {
+        const valid = Object.entries(parseJson(text, isObject, {}))
+            .filter(([id, volume]) => knownSounds.includes(id) && Number.isFinite(volume))
+            .slice(0, MAX_SOUNDS);
+        return Object.fromEntries(valid.map(([id, volume]) => [id, Math.min(1, Math.max(0, volume))]));
+    }
+
+    return { MAX_SOUNDS, longestStreak, weekTotals, heatmap, parseGoal, goalProgress, parseMix, formatTime, formatMinutes, clampInt, dayKey, parseJson, parseHistory, addToHistory, advanceStreak, currentStreak };
 });
