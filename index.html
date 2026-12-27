@@ -5,30 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FocoWave</title>
 
-    <link rel="icon" type="image/png" href="assets/images/Icone.ico" />
+    <link rel="icon" href="assets/images/Icone.ico" />
     <link rel="stylesheet" href="assets/css/style.css" />
-    <!-- Firebase Auth | Configure suas credenciais em script.js -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- O Firebase e o Chart.js são carregados por script.js só quando necessários. -->
+    <script src="assets/js/core.js" defer></script>
+    <script src="assets/js/i18n.js" defer></script>
+    <script src="assets/js/script.js" defer></script>
   </head>
   <body>
     <!-- Toast de Notificação -->
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status"></div>
 
     <!-- ===== TELA DE LOGIN / VISITANTE ===== -->
-    <div id="login-overlay" class="login-overlay hidden">
+    <dialog id="login-overlay" class="login-overlay" aria-labelledby="login-title">
       <div class="login-card">
-        <div class="login-logo">🌊</div>
-        <h2 class="login-title">FocoWave</h2>
-        <p id="login-subtitle-text" class="login-subtitle">
-          Entre para salvar seu progresso ou continue sem conta.
-        </p>
-        <p id="login-status-message" class="login-status-message hidden"></p>
+        <div class="login-logo" aria-hidden="true">🌊</div>
+        <h2 id="login-title" class="login-title">FocoWave</h2>
+        <p id="login-subtitle-text" class="login-subtitle"></p>
+        <p id="login-status-message" class="login-status-message hidden" role="status"></p>
         <button id="btn-login-google" class="btn-google-login">
           <svg
             class="google-icon"
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 48 48"
             width="20"
@@ -51,22 +49,22 @@
               d="M43.6 20H24v8h11.3c-.9 2.4-2.5 4.4-4.6 5.8l6.3 5.2c4-3.6 6.6-9 6.6-15C44 22.7 43.9 21.3 43.6 20z"
             />
           </svg>
-          Entrar com Google
+          <span data-lang-key="login_google">Entrar com Google</span>
         </button>
-        <div class="login-divider"><span>ou</span></div>
-        <button id="btn-continue-guest" class="btn-guest-login">
+        <div class="login-divider"><span data-lang-key="login_or">ou</span></div>
+        <button id="btn-continue-guest" class="btn-guest-login" data-lang-key="login_guest">
           👤 Continuar como Visitante
         </button>
-        <p class="login-hint">
-          💡 Como visitante, suas configurações ficam salvas localmente. Faça
-          login para desbloquear temas exclusivos.
+        <p class="login-hint" data-lang-key="login_hint">
+          O login mostra seu nome e libera dois temas. Histórico, sequência e
+          favoritos ficam só neste navegador, separados por conta.
         </p>
       </div>
-    </div>
+    </dialog>
 
     <main class="container">
       <div class="lang-wrapper">
-        <select id="language-select">
+        <select id="language-select" aria-label="Idioma" data-lang-label="language">
           <option value="pt">🇧🇷 pt</option>
           <option value="en">🇺🇸 en</option>
           <option value="es">🇪🇸 es</option>
@@ -75,53 +73,43 @@
 
       <!-- Menu de Usuário / Tema -->
       <div id="user-menu-area" class="user-menu-area">
-        <button id="btn-user-menu" class="btn-user-menu" title="Perfil e Tema">
+        <button
+          id="btn-user-menu"
+          class="btn-user-menu"
+          data-lang-label="user_menu"
+          aria-expanded="false"
+          aria-controls="user-dropdown"
+        >
           <img
             id="user-avatar-mini"
             class="user-avatar-mini hidden"
-            src=""
-            alt="Foto"
+            alt=""
+            referrerpolicy="no-referrer"
           />
           <span id="user-icon-default" class="user-icon-default">👤</span>
         </button>
         <div id="user-dropdown" class="user-dropdown hidden">
           <div id="dropdown-user-info" class="dropdown-user-info hidden">
-            <img id="dropdown-avatar" src="" alt="" />
+            <img id="dropdown-avatar" alt="" referrerpolicy="no-referrer" />
             <div>
               <div id="dropdown-name" class="dropdown-name"></div>
               <div id="dropdown-email" class="dropdown-email"></div>
             </div>
           </div>
           <div class="dropdown-section">
-            <span class="dropdown-label">Tema</span>
+            <span class="dropdown-label" data-lang-key="theme">Tema</span>
             <div class="dropdown-themes">
-              <button class="theme-btn active" data-theme="dark" title="Escuro">
-                🌙
-              </button>
-              <button class="theme-btn" data-theme="light" title="Claro">
-                ☀️
-              </button>
-              <button
-                class="theme-btn locked"
-                data-theme="forest"
-                title="Floresta 🔒"
-              >
-                🌿
-              </button>
-              <button
-                class="theme-btn locked"
-                data-theme="minimal"
-                title="Minimalista 🔒"
-              >
-                ⬜
-              </button>
+              <button class="theme-btn" data-theme="dark">🌙</button>
+              <button class="theme-btn" data-theme="light">☀️</button>
+              <button class="theme-btn locked" data-theme="forest">🌿</button>
+              <button class="theme-btn locked" data-theme="minimal">⬜</button>
             </div>
           </div>
           <hr class="dropdown-divider" />
-          <button id="btn-logout-dropdown" class="dropdown-action hidden">
+          <button id="btn-logout-dropdown" class="dropdown-action hidden" data-lang-key="logout">
             🚪 Sair da conta
           </button>
-          <button id="btn-login-dropdown" class="dropdown-action">
+          <button id="btn-login-dropdown" class="dropdown-action" data-lang-key="login">
             🔑 Fazer Login
           </button>
         </div>
@@ -134,8 +122,8 @@
         <img
           id="user-avatar-welcome"
           class="user-avatar-welcome hidden"
-          src=""
           alt=""
+          referrerpolicy="no-referrer"
         />
         <span id="user-greeting-text" class="user-greeting-text"></span>
       </div>
@@ -143,10 +131,10 @@
       <div id="cycle-counter">Ciclo: 0 de 4</div>
       <div id="streak-display" class="streak-display">
         🔥 <span id="streak-count">0</span>
-        <span id="streak-label">dia(s) em sequência</span>
+        <span data-lang-key="streak_label">dia(s) em sequência</span>
       </div>
 
-      <div class="timer">
+      <div class="timer" role="timer">
         <span id="timer-display">25:00</span>
       </div>
 
@@ -162,7 +150,8 @@
             <input
               type="number"
               id="focus-hour-input"
-              data-mode="focus-h"
+              data-lang-label="focus_hours"
+              data-mode="focus"
               min="0"
               max="10"
               value="0"
@@ -171,8 +160,9 @@
             <input
               type="number"
               id="focus-min-input"
-              data-mode="focus-m"
-              min="1"
+              data-lang-label="focus_minutes"
+              data-mode="focus"
+              min="0"
               max="59"
               value="25"
             />
@@ -216,82 +206,36 @@
 
       <div class="toggle-container">
         <label class="switch">
-          <input type="checkbox" id="auto-start-toggle" />
+          <input
+            type="checkbox"
+            id="auto-start-toggle"
+            aria-labelledby="auto-start-label"
+          />
           <span class="slider"></span>
         </label>
-        <span class="label-text" data-lang-key="label_auto_start"
+        <span id="auto-start-label" class="label-text" data-lang-key="label_auto_start"
           >Início Automático 🔄</span
         >
       </div>
 
       <div class="controls">
-        <button id="btn-start-pause" data-lang-key="btn_start">
+        <button id="btn-start-pause">
           Iniciar Foco
         </button>
-        <button id="btn-skip" title="Pular" data-lang-key="btn_skip">
+        <button id="btn-skip" data-lang-key="btn_skip">
           Pular ⏭️
         </button>
         <button id="btn-reset" data-lang-key="btn_reset">Reiniciar</button>
       </div>
 
       <div class="sound-picker">
-        <h3 data-lang-key="label_sounds">Som de Fundo:</h3>
-        <div class="sound-buttons">
-          <button
-            class="sound-btn active"
-            data-sound="none"
-            data-lang-key="sound_none"
-          >
-            Nenhum
-          </button>
-          <button
-            class="sound-btn"
-            data-sound="rain"
-            data-lang-key="sound_rain"
-          >
-            Chuva
-          </button>
-          <button
-            class="sound-btn"
-            data-sound="cafe"
-            data-lang-key="sound_cafe"
-          >
-            Cafeteria
-          </button>
-          <button
-            class="sound-btn"
-            data-sound="noise"
-            data-lang-key="sound_noise"
-          >
-            Ruído Branco
-          </button>
-          <button
-            class="sound-btn"
-            data-sound="piano"
-            data-lang-key="sound_piano"
-          >
-            Piano
-          </button>
-          <button
-            class="sound-btn"
-            data-sound="nature"
-            data-lang-key="sound_nature"
-          >
-            Natureza
-          </button>
-          <button class="sound-btn" data-sound="weightless">Ansiedade</button>
-          <button
-            class="sound-btn"
-            data-sound="waves"
-            data-lang-key="sound_waves"
-          >
-            Ondas
-          </button>
-          <button class="sound-btn" data-sound="dreams">Sonhos Doces</button>
-        </div>
+        <h2 data-lang-key="label_sounds">Som de Fundo:</h2>
+        <!-- Os botões são criados por script.js a partir da lista SOUNDS. -->
+        <div id="sound-buttons" class="sound-buttons"></div>
         <input
           type="range"
           id="volume-slider"
+          data-lang-label="volume"
           min="0"
           max="1"
           step="0.1"
@@ -302,47 +246,51 @@
       <!-- Dashboard de Produtividade -->
       <div class="dashboard-section">
         <div class="dashboard-header">
-          <span class="dashboard-title">📊 Hoje</span>
+          <h2 class="dashboard-title" data-lang-key="today">📊 Hoje</h2>
           <button
             id="btn-dashboard-toggle"
             class="btn-dashboard-toggle"
-            title="Expandir"
+            data-lang-label="dashboard"
+            aria-expanded="false"
+            aria-controls="dashboard-body"
           >
             ▼
           </button>
           <button
             id="btn-dashboard-help"
             class="btn-help"
-            title="Como funciona?"
+            data-lang-label="help"
+            aria-expanded="false"
+            aria-controls="dashboard-help-panel"
           >
             ?
           </button>
         </div>
-        <div id="dashboard-body" class="dashboard-body collapsed">
+        <div id="dashboard-body" class="dashboard-body collapsed" inert>
           <div class="dashboard-stats">
             <div class="stat-item">
               <span class="stat-value" id="stat-cycles-today">0</span>
-              <span class="stat-label">ciclos</span>
+              <span class="stat-label" data-lang-key="stat_cycles">ciclos</span>
             </div>
             <div class="stat-item">
               <span class="stat-value" id="stat-focus-time">0min</span>
-              <span class="stat-label">focado</span>
+              <span class="stat-label" data-lang-key="stat_focused">focado</span>
             </div>
             <div class="stat-item">
               <span class="stat-value" id="stat-streak-dash">0</span>
-              <span class="stat-label">dias 🔥</span>
+              <span class="stat-label" data-lang-key="stat_days">dias 🔥</span>
             </div>
           </div>
           <div class="chart-container">
-            <canvas id="focus-chart"></canvas>
+            <canvas id="focus-chart" role="img"></canvas>
           </div>
           <div id="dashboard-help-panel" class="help-panel hidden">
-            <p>
-              Acompanhe seu progresso do dia: ciclos completos, tempo total
-              focado e dias em sequência. O gráfico mostra a proporção entre
-              <strong>Foco</strong> e <strong>Pausa</strong>.
-            </p>
-            <button id="btn-close-help" class="btn-close-help">
+            <p data-lang-key="help_text"></p>
+            <button
+              id="btn-close-help"
+              class="btn-close-help"
+              data-lang-key="help_close"
+            >
               Entendi ✓
             </button>
           </div>
@@ -350,16 +298,11 @@
       </div>
     </main>
 
-    <audio id="audio-rain" src="assets/sound/chuva.mp3" loop></audio>
-    <audio id="audio-cafe" src="assets/sound/cafeteria.mp3" loop></audio>
-    <audio id="audio-noise" src="assets/sound/ruido.mp3" loop></audio>
-    <audio id="audio-piano" src="assets/sound/Piano_Relaxante.mp3" loop></audio>
-    <audio id="audio-nature" src="assets/sound/natureza.mp3" loop></audio>
-    <audio id="audio-weightless" src="assets/sound/Ansiedade.mp3" loop></audio>
-    <audio id="audio-waves" src="assets/sound/Ocean.mp3" loop></audio>
-    <audio id="audio-dreams" src="assets/sound/Sonhos_doce.mp3" loop></audio>
-    <audio id="audio-alert" src="assets/sound/notificacao.mp3"></audio>
-
-    <script src="assets/js/script.js"></script>
+    <audio id="audio-ambient" loop preload="none"></audio>
+    <audio
+      id="audio-alert"
+      src="assets/sound/notificacao.mp3"
+      preload="none"
+    ></audio>
   </body>
 </html>

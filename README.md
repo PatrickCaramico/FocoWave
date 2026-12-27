@@ -1,69 +1,93 @@
-# FocoWave V1.3
+# FocoWave V1.4
 
-Aplicativo de foco estilo Pomodoro com:
+Timer de foco no estilo Pomodoro, com sons de fundo, sequência de dias e resumo diário. HTML, CSS e JavaScript puros, sem etapa de build.
 
-- login Google (Firebase Auth)
-- modo visitante com persistência local
-- temas customizados
-- streak diário
-- dashboard com Chart.js
-- favoritos de sons
+[![Acesse o projeto online](https://img.shields.io/badge/Acesse_o_projeto_online-000?style=for-the-badge&logo=netlify&logoColor=white)](https://focowaves.netlify.app/)
 
-## 1) Rodar localmente
+![Timer do FocoWave com os sons de fundo e o resumo do dia](docs/focowave.webp)
 
-Use um servidor local (não abra o HTML via `file://`).
+## Funcionalidades
 
-Opções simples:
+- Foco, pausa curta, pausa longa e número de ciclos configuráveis, com início automático opcional.
+- Oito sons de fundo, com favoritos.
+- Sequência de dias e resumo de hoje, pela data local.
+- Interface em português, inglês e espanhol.
+- Quatro temas; Floresta e Minimalista exigem login.
+- Uso completo pelo teclado.
 
-- VS Code Live Server
-- `npx serve .`
-- `python -m http.server 5500`
+## Onde ficam os dados
 
-Depois abra no navegador pela URL local (ex.: `http://localhost:5500`).
+Tudo fica só no navegador, inclusive com login. Nada é sincronizado entre aparelhos.
 
-## 2) Configurar Firebase (Google Login)
+- **Separados por conta:** histórico, sequência e favoritos. O visitante tem os próprios.
+- **Compartilhados no navegador:** tempos, som, tema, idioma e o timer em andamento.
 
-No arquivo `assets/js/script.js`, preencha o objeto `FIREBASE_CONFIG`.
+O login com Google serve para mostrar nome e foto e liberar os dois temas.
 
-No Firebase Console:
+## Regras do resumo
 
-1. Authentication > Get started
-2. Método de login > Google > Ativar
-3. Defina e salve o e-mail de suporte
-4. Authentication > Configurações > Domínios autorizados
-   - adicione os domínios que você usa para rodar/publicar o app
-   - exemplos: `localhost`, `127.0.0.1`, domínio do deploy
+- O ciclo completo conta no dia em que terminou, mesmo com a página fechada.
+- Pular um foco registra o tempo já focado, mas não conta como ciclo nem para a sequência.
+- Reiniciar descarta a etapa atual.
+- A sequência volta a zero depois de um dia inteiro sem ciclo completo.
+- O histórico guarda até um ano.
 
-### Segurança
+## Como executar
 
-- O `FIREBASE_CONFIG` do app web é público por natureza; restrinja a API key por domínio (referrer) no Google Cloud Console.
-- O app **não** usa chave de conta de serviço (`*-firebase-adminsdk-*.json`). Esse arquivo dá acesso administrativo: nunca coloque dentro da pasta do projeto, porque ela é publicada inteira.
+```bash
+git clone https://github.com/PatrickCaramico/FocoWave.git
+cd FocoWave
+python -m http.server 5500
+```
 
-## 3) Publicar
+Abra `http://localhost:5500`. O login não funciona abrindo o arquivo direto (`file://`).
 
-Como é um projeto estático, você pode publicar em:
+## Testes
 
-- GitHub Pages
-- Netlify
-- Vercel
-- Firebase Hosting
+Com Node 20 ou mais novo:
 
-### Checklist antes do deploy
+```bash
+node --test
+```
 
-- [ ] `FIREBASE_CONFIG` preenchido corretamente
-- [ ] Google Provider ativado no Firebase
-- [ ] Domínio final adicionado em Authorized domains
-- [ ] Login testado no domínio final
+## Login com Google
 
-## 4) Estrutura
+A configuração do Firebase já está em `assets/js/script.js`. Ela é pública por natureza e não dá acesso administrativo. Para usar outro projeto, troque o `FIREBASE_CONFIG`, ative o Google em **Authentication** e autorize os domínios.
 
-- `index.html` — interface
-- `assets/css/style.css` — estilos
-- `assets/js/script.js` — lógica do app + autenticação
-- `assets/sound/` — sons
-- `assets/images/` — imagens/ícones
+Se o login falhar, o código do erro aparece no Console do navegador (F12):
 
-## 5) Observações
+| Código | O que fazer no Firebase |
+|---|---|
+| `auth/unauthorized-domain` | Adicionar o endereço em **Authentication > Configurações > Domínios autorizados** |
+| `auth/operation-not-allowed` | Ativar o provedor Google |
+| `auth/configuration-not-found` | Concluir a ativação do Authentication e o e-mail de suporte |
 
-Se aparecer erro de domínio no login, confira o host exibido na mensagem e adicione exatamente esse host em:
-`Firebase > Authentication > Configurações > Domínios autorizados`.
+Recomendado: restringir a chave de API por domínio no Google Cloud Console.
+
+**Nunca** coloque na pasta do projeto uma chave de conta de serviço (`*-firebase-adminsdk-*.json`). Ela dá acesso administrativo, e a pasta inteira é publicada.
+
+## Estrutura
+
+```text
+index.html
+assets/
+├── css/style.css
+├── js/
+│   ├── core.js       # tempo, datas, sequência e histórico
+│   ├── i18n.js       # textos nos três idiomas
+│   └── script.js     # interface, timer e login
+├── images/
+└── sound/
+docs/                 # captura de tela
+tests/core.test.js
+```
+
+Firebase e Chart.js são baixados só quando usados, em versão fixa e com verificação de integridade (SRI). Sem eles, o timer continua funcionando.
+
+## Autor
+
+**Patrick Souza**: [GitHub](https://github.com/PatrickCaramico) · [LinkedIn](https://www.linkedin.com/in/patrickcaramico/)
+
+## Licença
+
+[MIT](LICENSE)
