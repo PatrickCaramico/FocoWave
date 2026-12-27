@@ -268,10 +268,8 @@ input:checked + .slider:before {
     font-weight: 700;
 }
 
-#volume-slider {
-    width: 80%;
-    margin-top: 8px;
-}
+.sound-volumes { display: grid; gap: 6px; margin: 8px auto 0; width: 85%; font-size: 0.85rem; }
+.sound-volumes label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 8px; text-align: left; }
 
 /* ---------------------------------------------------------------------- */
 /* ☀️ TEMA CLARO (Light Mode) */
@@ -738,7 +736,7 @@ body.minimal-theme .switch input:focus-visible + .slider {
     justify-content: center;
     gap: 7px;
 }
-.dashboard-title { margin: 0; font-size: 0.85rem; color: #888; font-weight: 500; }
+.dashboard-title { margin: 0; font-size: 0.85rem; color: #AAA; font-weight: 500; }
 .btn-dashboard-toggle {
     background: none;
     border: none;
@@ -753,9 +751,9 @@ body.minimal-theme .switch input:focus-visible + .slider {
 .btn-help {
     background: none;
     border: 1px solid #555;
-    color: #666;
-    width: 18px;
-    height: 18px;
+    color: #AAA;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     font-size: 0.68rem;
     cursor: pointer;
@@ -769,7 +767,7 @@ body.minimal-theme .switch input:focus-visible + .slider {
 .dashboard-body {
     overflow: hidden;
     transition: max-height 0.35s ease, opacity 0.3s ease;
-    max-height: 600px;
+    max-height: 1200px;
     opacity: 1;
 }
 .dashboard-body.collapsed { max-height: 0; opacity: 0; }
@@ -781,7 +779,7 @@ body.minimal-theme .switch input:focus-visible + .slider {
 }
 .stat-item { display: flex; flex-direction: column; align-items: center; }
 .stat-value { font-size: 1.5rem; font-weight: 700; color: #03DAC5; line-height: 1.2; }
-.stat-label { font-size: 0.7rem; color: #888; }
+.stat-label { font-size: 0.75rem; color: #AAA; }
 .chart-container { height: 140px; position: relative; }
 .help-panel {
     background: #242424;
@@ -884,8 +882,8 @@ body.minimal-theme .user-greeting-text { color: #6C63FF; }
 body.minimal-theme #streak-count { color: #E57373; }
 body.minimal-theme .streak-display { color: #AAA; }
 body.minimal-theme .dashboard-section { border-color: #EBEBEB; }
-body.minimal-theme .dashboard-title { color: #AAA; }
-body.minimal-theme .stat-label { color: #BBB; }
+body.minimal-theme .dashboard-title { color: #666; }
+body.minimal-theme .stat-label { color: #666; }
 body.minimal-theme .help-panel { background: #F8F8F8; color: #777; }
 body.minimal-theme .btn-close-help { background-color: #6C63FF; color: #FFF; }
 body.minimal-theme .user-dropdown { background: #FFF; border-color: #E5E5E5; }
@@ -900,7 +898,7 @@ body.minimal-theme #language-select { color: #999; border-color: #DDD; }
 body.minimal-theme #language-select option { background: #FFF; color: #333; }
 body.minimal-theme .btn-user-menu { border-color: #DDD; color: #AAA; }
 body.minimal-theme .btn-dashboard-toggle { color: #BBB; }
-body.minimal-theme .btn-help { border-color: #DDD; color: #BBB; }
+body.minimal-theme .btn-help { border-color: #AAA; color: #666; }
 body.minimal-theme .sound-btn.is-favorite { border-color: rgba(180, 150, 0, 0.5); }
 body.minimal-theme .login-card { background: #FFF; }
 body.minimal-theme .login-title { color: #6C63FF; }
@@ -910,9 +908,9 @@ body.light-mode .user-greeting-text { color: #00A896; }
 body.light-mode .streak-display { color: #888; }
 body.light-mode #streak-count { color: #E67E22; }
 body.light-mode .dashboard-section { border-color: #E5E5E5; }
-body.light-mode .dashboard-title { color: #999; }
+body.light-mode .dashboard-title { color: #666; }
 body.light-mode .stat-value { color: #00A896; }
-body.light-mode .stat-label { color: #BBB; }
+body.light-mode .stat-label { color: #666; }
 body.light-mode .help-panel { background: #F8F8F8; color: #777; }
 body.light-mode .btn-close-help { background-color: #00A896; color: #FFF; }
 body.light-mode .user-dropdown {
@@ -930,7 +928,7 @@ body.light-mode .theme-btn.active { border-color: #00A896; background: #E0F7F4; 
 body.light-mode .dropdown-divider { border-color: #EEE; }
 body.light-mode .btn-user-menu { border-color: #DDD; color: #999; }
 body.light-mode .btn-dashboard-toggle { color: #BBB; }
-body.light-mode .btn-help { border-color: #CCC; color: #AAA; }
+body.light-mode .btn-help { border-color: #AAA; color: #666; }
 body.light-mode .login-card { background: #FFF; box-shadow: 0 20px 60px rgba(0,0,0,0.12); }
 body.light-mode .login-title { color: #0077B6; }
 body.light-mode .login-subtitle { color: #777; }
@@ -956,3 +954,73 @@ body.light-mode .btn-guest-login:hover { border-color: #00A896; color: #00A896; 
 body.light-mode .login-hint { color: #666; }
 body.light-mode .sound-btn.is-favorite { border-color: rgba(180, 130, 0, 0.5); }
 body.light-mode .toast { background: rgba(40, 40, 40, 0.92); }
+
+/* ----- V1.5: metas, constância, atalhos e avisos ----- */
+body { --accent: #03DAC5; --on-accent: #121212; --muted: #AAA; --panel: #2A2A2A; }
+body.light-mode { --accent: #00796B; --on-accent: #FFF; --muted: #666; --panel: #E8E8E8; }
+body.forest-theme { --accent: #56C57A; --on-accent: #0D1F0D; --muted: #7BAC7E; --panel: #1E4229; }
+body.minimal-theme { --accent: #6C63FF; --on-accent: #FFF; --muted: #666; --panel: #E8E8E8; }
+
+.btn-link {
+    min-height: 24px;
+    margin-top: 0.6rem;
+    padding: 0.2rem 0.6rem;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.btn-link:hover { color: var(--accent); }
+.btn-primary {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.notif-prompt { margin: 0.6rem 0; padding: 0.8rem; border-radius: 10px; background: var(--panel); font-size: 0.9rem; }
+.notif-prompt p { margin: 0 0 0.6rem; }
+
+.dashboard-subtitle { margin: 1.2rem 0 0.5rem; font-size: 0.85rem; font-weight: 700; }
+.dashboard-note { margin: 0.3rem 0; font-size: 0.75rem; color: var(--muted); }
+.goal-config { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 0.85rem; }
+.goal-config input, .goal-config select {
+    padding: 0.3rem;
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+}
+.goal-config input { width: 4rem; text-align: center; }
+.goal-bar { width: 85%; height: 10px; accent-color: var(--accent); }
+.goal-text { margin: 0.3rem 0; font-size: 0.85rem; }
+
+.heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); justify-content: center; gap: 3px; }
+.heatmap i, .heatmap-legend i { position: relative; width: 13px; height: 13px; border-radius: 3px; background: var(--panel); overflow: hidden; }
+.heatmap i::after, .heatmap-legend i::after { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: 0; }
+i[data-level="1"]::after { opacity: 0.35; }
+i[data-level="2"]::after { opacity: 0.55; }
+i[data-level="3"]::after { opacity: 0.78; }
+i[data-level="4"]::after { opacity: 1; }
+.heatmap-legend { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+
+.shortcuts-dialog { max-width: 320px; border: none; border-radius: 15px; padding: 1.2rem; background: #1E1E1E; color: #FFF; text-align: center; }
+body.light-mode .shortcuts-dialog, body.minimal-theme .shortcuts-dialog { background: #FFF; color: #333; }
+body.forest-theme .shortcuts-dialog { background: #1A3320; color: #D4EDD4; }
+.shortcuts-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.shortcuts-dialog h2 { margin: 0 0 0.8rem; font-size: 1.1rem; }
+.shortcuts-dialog dl { margin: 0; }
+.shortcuts-dialog dl div { display: grid; grid-template-columns: 5rem 1fr; gap: 10px; margin-bottom: 8px; text-align: left; }
+.shortcuts-dialog dt { text-align: right; }
+.shortcuts-dialog dd { margin: 0; }
+.shortcuts-dialog kbd { padding: 2px 8px; border-radius: 5px; background: var(--panel); font: inherit; font-size: 0.85rem; }
+.shortcuts-dialog p { font-size: 0.8rem; color: var(--muted); }
+.shortcuts-toggle { display: block; margin-bottom: 1rem; font-size: 0.9rem; }
+.sound-volumes input { accent-color: var(--accent); }

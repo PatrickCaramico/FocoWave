@@ -28,7 +28,7 @@ const LIBRARIES = {
 };
 
 const SOUNDS = [
-    { id: 'none' },
+    { id: 'none' }, // desliga todos
     { id: 'rain', file: 'chuva.mp3' },
     { id: 'cafe', file: 'cafeteria.mp3' },
     { id: 'noise', file: 'ruido.mp3' },
@@ -43,6 +43,9 @@ const THEME_CLASSES = { dark: '', light: 'light-mode', forest: 'forest-theme', m
 const LOCKED_THEMES = ['forest', 'minimal'];
 const MODES = ['focus', 'short', 'long'];
 const MAX_SESSION_SECS = 11 * 3600;
+const DEFAULT_VOLUME = 0.5;
+const FADE_MS = 800;
+const HEATMAP_WEEKS = 16;
 const FAVICON = 'assets/images/Icone.ico';
 
 // ----- Chaves do localStorage -----
@@ -52,7 +55,8 @@ const KEYS = {
     times: 'pomodoroTimes',
     focusH: 'pomodoroFocusH',
     focusM: 'pomodoroFocusM',
-    sound: 'pomodoroSound',
+    oldSound: 'pomodoroSound', // até a V1.4: um som só
+    mix: 'fw_mix',
     cycle: 'pomodoroCycle',
     theme: 'pomodoroTheme',
     autoStart: 'pomodoroAutoStart',
@@ -62,6 +66,8 @@ const KEYS = {
     remaining: 'pomodoroCurrentTime',
     sessionSecs: 'pomodoroSessionSecs',
     target: 'pomodoroTargetTime',
+    shortcuts: 'fw_shortcuts',
+    notifAsked: 'fw_notif_asked',
     userMode: 'fw_mode', // 'guest', 'logged' ou 'redirect' (login por redirecionamento em andamento)
     userId: 'fw_uid'
 };
@@ -71,6 +77,8 @@ const PERSONAL = {
     favorites: 'fw_favorites',
     streakDate: 'fw_streak_date',
     streakCount: 'fw_streak_count',
+    streakBest: 'fw_streak_best',
+    goal: 'fw_goal',
     history: 'fw_daily_hist'
 };
 
@@ -100,9 +108,8 @@ const shortInput = $('short-input');
 const longInput = $('long-input');
 const cyclesInput = $('cycles-input');
 const timeInputs = document.querySelectorAll('.time-config input');
-const volumeSlider = $('volume-slider');
 const soundList = $('sound-buttons');
-const ambientAudio = $('audio-ambient');
+const soundVolumes = $('sound-volumes');
 const alertAudio = $('audio-alert');
 const loginOverlay = $('login-overlay');
 const loginStatus = $('login-status-message');
@@ -113,6 +120,11 @@ const btnDashboardToggle = $('btn-dashboard-toggle');
 const btnDashboardHelp = $('btn-dashboard-help');
 const dashboardBody = $('dashboard-body');
 const helpPanel = $('dashboard-help-panel');
+const goalInput = $('goal-input');
+const goalUnit = $('goal-unit');
+const shortcutsDialog = $('shortcuts-dialog');
+const shortcutsToggle = $('shortcuts-enabled');
+const notifPrompt = $('notif-prompt');
 
 // ----- Estado -----
 
@@ -123,7 +135,7 @@ let targetTime = null; // instante do fim, enquanto o timer roda
 let timerInterval = null;
 let isPaused = true;
 let currentCycle = 0;
-let currentSound = 'none';
+let soundMix = {}; // som ligado -> volume
 let currentTheme = 'dark';
 let currentLang = 'pt';
 let currentUser = null;
@@ -161,6 +173,7 @@ function updateLanguage(lang) {
     $('login-subtitle-text').textContent = randomText('motivation');
 
     updateSoundButtons();
+    renderSoundVolumes();
     updateThemeButtons();
     updateCycleDisplay();
     updateDisplay();
@@ -200,7 +213,7 @@ function saveSettings() {
     store.set(KEYS.focusM, numberOf(focusMinInput));
     store.set(KEYS.times, JSON.stringify({ short: numberOf(shortInput), long: numberOf(longInput) }));
     store.set(KEYS.cyclesLimit, numberOf(cyclesInput));
-    store.set(KEYS.sound, currentSound);
+    store.set(KEYS.mix, JSON.stringify(soundMix));
     store.set(KEYS.cycle, currentCycle);
     store.set(KEYS.theme, currentTheme);
     store.set(KEYS.autoStart, autoStartToggle.checked);
@@ -222,7 +235,8 @@ function loadSettings() {
     normalizeInputs();
 
     autoStartToggle.checked = store.get(KEYS.autoStart) === 'true';
-    currentSound = oneOf(store.get(KEYS.sound), SOUNDS.map((sound) => sound.id), 'none');
+    soundMix = loadSoundMix();
+    shortcutsToggle.checked = store.get(KEYS.shortcuts) !== 'false';
     currentLang = oneOf(store.get(KEYS.lang), Object.keys(Translations), 'pt');
     currentMode = oneOf(store.get(KEYS.mode), MODES, 'focus');
     currentCycle = Core.clampInt(store.get(KEYS.cycle), 0, Number(cyclesInput.max), 0);
@@ -333,6 +347,7 @@ function finishSession() {
     if (endedMode === 'focus') {
         record(endedAt, { cycles: 1, focusSecs: sessionSecs });
         recordStreak(endedAt);
+        offerNotifications();
     } else {
         record(endedAt, { pauseSecs: sessionSecs });
     }
@@ -365,20 +380,135 @@ function sendNotification(endedMode) {
     }
 }
 
+// A pergunta aparece na página, uma vez só. O pedido do navegador vem depois do "sim".
+function offerNotifications() {
+    if (canAskNotifications() && !store.get(KEYS.notifAsked)) notifPrompt.classList.remove('hidden');
+}
+
+function canAskNotifications() {
+    return 'Notification' in window && Notification.permission === 'default';
+}
+
+function closeNotifPrompt() {
+    store.set(KEYS.notifAsked, 'true');
+    notifPrompt.classList.add('hidden');
+}
+
+async function enableNotifications() {
+    closeNotifPrompt();
+    const permission = await Notification.requestPermission();
+    showToast(t(permission === 'granted' ? 'notif_on' : 'notif_off'));
+}
+
 // ----- Sons -----
 
-function updateSound() {
-    const sound = SOUNDS.find((item) => item.id === currentSound);
-    if (isPaused || currentMode !== 'focus' || !sound.file) {
-        ambientAudio.pause();
-        return;
+function loadSoundMix() {
+    const known = SOUNDS.filter((sound) => sound.file).map((sound) => sound.id);
+    const oldSound = store.get(KEYS.oldSound);
+    if (store.get(KEYS.mix) === null && known.includes(oldSound)) return { [oldSound]: DEFAULT_VOLUME };
+    return Core.parseMix(store.get(KEYS.mix), known);
+}
+
+// Um <audio> por som, criado no primeiro uso. level vai de 0 a 1 e faz a transição suave.
+const players = new Map();
+let fadeTimer = null;
+let fadeAt = 0;
+
+function getPlayer({ id, file }) {
+    if (!players.has(id)) {
+        const audio = new Audio(`assets/sound/${file}`);
+        audio.loop = true;
+        players.set(id, { audio, volume: 0, level: 0, isOn: false });
     }
-    const src = `assets/sound/${sound.file}`;
-    if (ambientAudio.getAttribute('src') !== src) ambientAudio.src = src;
-    ambientAudio.volume = volumeSlider.value;
-    ambientAudio.play().catch((e) => {
-        if (e.name !== 'AbortError') console.warn('FocoWave: som não iniciado.', e.message);
+    return players.get(id);
+}
+
+function updateSound() {
+    const isPlaying = !isPaused && currentMode === 'focus';
+    SOUNDS.filter((sound) => sound.file).forEach((sound) => {
+        const isOn = isPlaying && sound.id in soundMix;
+        if (!isOn && !players.has(sound.id)) return;
+        const player = getPlayer(sound);
+        if (sound.id in soundMix) player.volume = soundMix[sound.id];
+        player.isOn = isOn;
+        if (isOn && player.audio.paused) playSound(player);
+        player.audio.volume = player.volume * player.level;
     });
+    if (fadeTimer) return;
+    fadeAt = performance.now();
+    fadeTimer = setInterval(fadeSounds, 40);
+}
+
+function playSound(player) {
+    player.level = 0;
+    player.audio.volume = 0;
+    player.audio.play().catch((e) => {
+        if (e.name === 'NotAllowedError') {
+            // Timer retomado ao abrir a página: o navegador só libera o som depois de uma interação.
+            document.addEventListener('pointerdown', updateSound, { once: true });
+        } else if (e.name !== 'AbortError') {
+            console.warn('FocoWave: som não iniciado.', e.message);
+        }
+    });
+}
+
+// Mede o tempo real porque o navegador atrasa os intervalos em abas de fundo.
+function fadeSounds() {
+    const step = (performance.now() - fadeAt) / FADE_MS;
+    fadeAt = performance.now();
+    let isFading = false;
+    players.forEach((player) => {
+        const target = player.isOn ? 1 : 0;
+        if (player.level !== target) {
+            player.level = player.isOn ? Math.min(1, player.level + step) : Math.max(0, player.level - step);
+            player.audio.volume = player.volume * player.level;
+        }
+        if (player.level !== target) isFading = true;
+        else if (!player.isOn) player.audio.pause();
+    });
+    if (isFading) return;
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+}
+
+function toggleSound(id) {
+    if (id === 'none') {
+        soundMix = {};
+    } else if (id in soundMix) {
+        const { [id]: _removed, ...rest } = soundMix;
+        soundMix = rest;
+    } else if (Object.keys(soundMix).length >= Core.MAX_SOUNDS) {
+        showToast(t('sound_limit', Core.MAX_SOUNDS));
+        return;
+    } else {
+        soundMix = { ...soundMix, [id]: DEFAULT_VOLUME };
+    }
+    updateSoundButtons();
+    renderSoundVolumes();
+    updateSound();
+    saveSettings();
+}
+
+function renderSoundVolumes() {
+    soundVolumes.replaceChildren(...Object.entries(soundMix).map(([id, volume]) => {
+        const row = document.createElement('label');
+        const name = document.createElement('span');
+        const slider = document.createElement('input');
+        name.textContent = t(`sound_${id}`);
+        slider.type = 'range';
+        slider.min = 0;
+        slider.max = 1;
+        slider.step = 0.05;
+        slider.value = volume;
+        slider.setAttribute('aria-label', t('volume', name.textContent));
+        slider.addEventListener('input', () => {
+            soundMix[id] = Number(slider.value);
+            updateSound();
+        });
+        slider.addEventListener('change', saveSettings);
+        row.append(name, slider);
+        return row;
+    }));
 }
 
 function createSoundButtons() {
@@ -389,12 +519,7 @@ function createSoundButtons() {
 
         const button = document.createElement('button');
         button.className = 'sound-btn';
-        button.addEventListener('click', () => {
-            currentSound = id;
-            updateSoundButtons();
-            updateSound();
-            saveSettings();
-        });
+        button.addEventListener('click', () => toggleSound(id));
         item.append(button);
 
         if (id !== 'none') {
@@ -412,13 +537,14 @@ function updateSoundButtons() {
         const id = item.dataset.sound;
         const name = t(`sound_${id}`);
         const isFavorite = favoriteSounds.includes(id);
+        const isOn = id === 'none' ? Object.keys(soundMix).length === 0 : id in soundMix;
         const button = item.querySelector('.sound-btn');
         const star = item.querySelector('.fav-star');
 
         button.textContent = name;
-        button.classList.toggle('active', id === currentSound);
+        button.classList.toggle('active', isOn);
         button.classList.toggle('is-favorite', isFavorite);
-        button.setAttribute('aria-pressed', id === currentSound);
+        button.setAttribute('aria-pressed', isOn);
         if (star) {
             star.textContent = isFavorite ? '⭐' : '☆';
             star.setAttribute('aria-pressed', isFavorite);
@@ -481,9 +607,28 @@ function getHistory() {
 }
 
 function record(date, amounts) {
-    const history = Core.addToHistory(getHistory(), date, amounts);
+    const before = getHistory();
+    const history = Core.addToHistory(before, date, amounts);
     store.set(personalKey(PERSONAL.history), JSON.stringify(history));
     updateDashboard();
+
+    const reached = (days) => Core.goalProgress(getGoal(), Core.weekTotals(days, date)).reached;
+    if (reached(history) && !reached(before)) showToast(t('goal_reached'), 5000);
+}
+
+function getGoal() {
+    return Core.parseGoal(store.get(personalKey(PERSONAL.goal)));
+}
+
+function saveGoal() {
+    store.set(personalKey(PERSONAL.goal), JSON.stringify({ unit: goalUnit.value, target: numberOf(goalInput) }));
+    updateWeek(getHistory(), new Date());
+}
+
+// O recorde salvo cobre o que já saiu do histórico de um ano.
+function getBestStreak(history) {
+    const saved = Core.clampInt(store.get(personalKey(PERSONAL.streakBest)), 0, 100000, 0);
+    return Math.max(saved, getStreak().count, Core.longestStreak(history));
 }
 
 function getStreak() {
@@ -499,15 +644,17 @@ function recordStreak(date) {
     if (after === before) return;
     store.set(personalKey(PERSONAL.streakDate), after.date);
     store.set(personalKey(PERSONAL.streakCount), after.count);
+    store.set(personalKey(PERSONAL.streakBest), getBestStreak(getHistory()));
     updateDashboard();
-    if (after.count > 1) showToast(t('streak_toast', after.count));
+    if (after.count > 1 && !$('toast').classList.contains('show')) showToast(t('streak_toast', after.count));
 }
 
-// ----- Resumo do dia -----
+// ----- Progresso -----
 
 function updateDashboard() {
     const now = new Date();
-    const today = getHistory()[Core.dayKey(now)] ?? { cycles: 0, focusSecs: 0, pauseSecs: 0 };
+    const history = getHistory();
+    const today = history[Core.dayKey(now)] ?? { cycles: 0, focusSecs: 0, pauseSecs: 0 };
     const streak = Core.currentStreak(getStreak(), now);
 
     $('streak-count').textContent = streak;
@@ -519,12 +666,44 @@ function updateDashboard() {
         `${t('chart_focus')}: ${Core.formatMinutes(today.focusSecs)}. ${t('chart_pause')}: ${Core.formatMinutes(today.pauseSecs)}.`
     );
 
+    updateWeek(history, now);
+    updateConsistency(history, now);
+
     if (!focusChart) return;
     const isLight = currentTheme === 'light' || currentTheme === 'minimal';
     focusChart.data.labels = [t('chart_focus'), t('chart_pause')];
     focusChart.data.datasets[0].data = [today.focusSecs, today.pauseSecs];
     focusChart.options.plugins.legend.labels.color = isLight ? '#666' : '#AAA';
     focusChart.update('none');
+}
+
+function updateWeek(history, now) {
+    const goal = getGoal();
+    const { done } = Core.goalProgress(goal, Core.weekTotals(history, now));
+    const unit = t(`goal_${goal.unit}`);
+    const bar = $('goal-bar');
+
+    if (document.activeElement !== goalInput) goalInput.value = goal.target;
+    goalUnit.value = goal.unit;
+    bar.classList.toggle('hidden', goal.target === 0);
+    bar.max = goal.target || 1;
+    bar.value = Math.min(done, bar.max);
+    $('goal-text').textContent = goal.target ? t('goal_progress', done, goal.target, unit) : t('goal_none', done, unit);
+}
+
+function updateConsistency(history, now) {
+    const days = Core.heatmap(history, now, HEATMAP_WEEKS);
+    const summary = t('heatmap_label', days.filter((day) => day.focusSecs > 0).length, HEATMAP_WEEKS);
+    $('heatmap').setAttribute('aria-label', summary);
+    $('heatmap-text').textContent = summary;
+    $('heatmap').replaceChildren(...days.map(({ day, focusSecs, level }) => {
+        const cell = document.createElement('i');
+        cell.dataset.level = level;
+        const [year, month, date] = day.split('-').map(Number);
+        cell.title = `${new Date(year, month - 1, date).toLocaleDateString(document.documentElement.lang)}: ${Core.formatMinutes(focusSecs)}`;
+        return cell;
+    }));
+    $('streak-best').textContent = t('streak_best', getBestStreak(history));
 }
 
 async function createChart() {
@@ -588,6 +767,7 @@ function updateThemeButtons() {
 
 function toggleUserMenu(open) {
     userDropdown.classList.toggle('hidden', !open);
+    $('btn-notif-enable').classList.toggle('hidden', !canAskNotifications());
     btnUserMenu.setAttribute('aria-expanded', open);
 }
 
@@ -742,7 +922,6 @@ async function loginWithGoogle() {
 // ----- Eventos -----
 
 btnStartPause.addEventListener('click', () => {
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     if (isPaused) {
         startTimer();
         return;
@@ -775,14 +954,42 @@ languageSelect.addEventListener('change', () => {
     saveSettings();
 });
 
-volumeSlider.addEventListener('input', () => { ambientAudio.volume = volumeSlider.value; });
+goalInput.addEventListener('input', saveGoal);
+goalInput.addEventListener('change', () => { goalInput.value = numberOf(goalInput); });
+goalUnit.addEventListener('change', saveGoal);
+
+$('btn-notif-accept').addEventListener('click', enableNotifications);
+$('btn-notif-decline').addEventListener('click', closeNotifPrompt);
+$('btn-notif-enable').addEventListener('click', () => {
+    toggleUserMenu(false);
+    enableNotifications();
+});
+
+$('btn-shortcuts').addEventListener('click', () => shortcutsDialog.showModal());
+shortcutsToggle.addEventListener('change', () => store.set(KEYS.shortcuts, shortcutsToggle.checked));
+
+const SHORTCUTS = {
+    ' ': () => btnStartPause.click(),
+    r: resetTimer,
+    s: skipSession,
+    '?': () => shortcutsDialog.showModal()
+};
+
+document.addEventListener('keydown', (e) => {
+    const action = SHORTCUTS[e.key.toLowerCase()];
+    if (!action || !shortcutsToggle.checked || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (document.querySelector('dialog[open]') || e.target.closest('input, select, textarea')) return;
+    if (e.key === ' ' && e.target.closest('button, a')) return; // o navegador já aciona o botão
+    e.preventDefault();
+    action();
+});
 
 btnUserMenu.addEventListener('click', () => toggleUserMenu(userDropdown.classList.contains('hidden')));
 document.addEventListener('click', (e) => {
     if (!$('user-menu-area').contains(e.target)) toggleUserMenu(false);
 });
 document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || loginOverlay.open) return;
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if (!userDropdown.classList.contains('hidden')) {
         toggleUserMenu(false);
         btnUserMenu.focus();

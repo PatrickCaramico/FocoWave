@@ -1,36 +1,55 @@
-# FocoWave V1.4
+# FocoWave V1.5
 
-Timer de foco no estilo Pomodoro, com sons de fundo, sequência de dias e resumo diário. HTML, CSS e JavaScript puros, sem etapa de build.
+Timer de foco no estilo Pomodoro, com sons de fundo, meta semanal e gráfico de constância. HTML, CSS e JavaScript puros, sem etapa de build.
 
 [![Acesse o projeto online](https://img.shields.io/badge/Acesse_o_projeto_online-000?style=for-the-badge&logo=netlify&logoColor=white)](https://focowaves.netlify.app/)
 
-![Timer do FocoWave com os sons de fundo e o resumo do dia](docs/focowave.webp)
+![Timer do FocoWave com três sons ligados, meta semanal e gráfico de constância](docs/focowave.webp)
 
 ## Funcionalidades
 
 - Foco, pausa curta, pausa longa e número de ciclos configuráveis, com início automático opcional.
-- Oito sons de fundo, com favoritos.
-- Sequência de dias e resumo de hoje, pela data local.
+- Oito sons de fundo, com favoritos. Dá para combinar até três, cada um com seu volume.
+- Meta semanal em ciclos ou minutos, sequência de dias, recorde e gráfico das últimas 16 semanas, pela data local.
+- Atalhos de teclado e avisos do navegador, só para quem aceitar.
 - Interface em português, inglês e espanhol.
 - Quatro temas; Floresta e Minimalista exigem login.
 - Uso completo pelo teclado.
+
+## Atalhos
+
+| Tecla | Ação |
+|---|---|
+| Espaço | Iniciar ou pausar |
+| R | Reiniciar |
+| S | Pular etapa |
+| ? | Abrir a ajuda dos atalhos |
+
+Não funcionam durante a digitação e podem ser desligados na própria ajuda.
 
 ## Onde ficam os dados
 
 Tudo fica só no navegador, inclusive com login. Nada é sincronizado entre aparelhos.
 
-- **Separados por conta:** histórico, sequência e favoritos. O visitante tem os próprios.
-- **Compartilhados no navegador:** tempos, som, tema, idioma e o timer em andamento.
+- **Separados por conta:** histórico, sequência, recorde, meta e favoritos. O visitante tem os próprios.
+- **Compartilhados no navegador:** tempos, sons e volumes, tema, idioma, atalhos e o timer em andamento.
 
 O login com Google serve para mostrar nome e foto e liberar os dois temas.
 
-## Regras do resumo
+## Regras do progresso
 
 - O ciclo completo conta no dia em que terminou, mesmo com a página fechada.
 - Pular um foco registra o tempo já focado, mas não conta como ciclo nem para a sequência.
 - Reiniciar descarta a etapa atual.
 - A sequência volta a zero depois de um dia inteiro sem ciclo completo.
-- O histórico guarda até um ano.
+- A semana começa na segunda-feira.
+- O histórico guarda até um ano; o recorde continua salvo depois disso.
+
+## Avisos
+
+A pergunta aparece uma vez, no fim do primeiro foco. Quem recusar pode ativar depois no menu do perfil.
+
+No iPhone e no iPad, o volume é controlado só pelos botões do aparelho; os controles de cada som não têm efeito.
 
 ## Como executar
 
@@ -73,7 +92,7 @@ index.html
 assets/
 ├── css/style.css
 ├── js/
-│   ├── core.js       # tempo, datas, sequência e histórico
+│   ├── core.js       # tempo, datas, sequência, histórico, metas e sons
 │   ├── i18n.js       # textos nos três idiomas
 │   └── script.js     # interface, timer e login
 ├── images/

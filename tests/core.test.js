@@ -65,6 +65,45 @@ test('histórico soma no dia certo e descarta o que passou de um ano', () => {
     assert.deepEqual(result, { '2026-03-10': { cycles: 2, focusSecs: 90, pauseSecs: 0 } });
 });
 
+const day = (cycles, minutes = cycles * 25) => ({ cycles, focusSecs: minutes * 60, pauseSecs: 0 });
+
+test('a semana começa na segunda-feira', () => {
+    const history = { '2026-03-08': day(9), '2026-03-09': day(1), '2026-03-15': day(2) };
+    assert.deepEqual(Core.weekTotals(history, new Date(2026, 2, 15, 23)), { cycles: 3, focusSecs: 4500 }); // domingo
+    assert.deepEqual(Core.weekTotals(history, new Date(2026, 2, 16, 0)), { cycles: 0, focusSecs: 0 }); // segunda
+});
+
+test('a meta aceita ciclos ou minutos, e zero significa sem meta', () => {
+    const totals = { cycles: 3, focusSecs: 4500 };
+    assert.deepEqual(Core.goalProgress({ unit: 'cycles', target: 3 }, totals), { done: 3, reached: true });
+    assert.deepEqual(Core.goalProgress({ unit: 'minutes', target: 76 }, totals), { done: 75, reached: false });
+    assert.equal(Core.goalProgress({ unit: 'cycles', target: 0 }, totals).reached, false);
+    assert.deepEqual(Core.parseGoal('{quebrado'), { unit: 'cycles', target: 0 });
+    assert.deepEqual(Core.parseGoal('{"unit":"x","target":-5}'), { unit: 'cycles', target: 0 });
+});
+
+test('o recorde conta só dias seguidos com ciclo completo, inclusive na virada do mês', () => {
+    const history = { '2026-02-27': day(1), '2026-02-28': day(1), '2026-03-01': day(1), '2026-03-02': day(0, 10), '2026-03-03': day(1) };
+    assert.equal(Core.longestStreak(history), 3);
+    assert.equal(Core.longestStreak({}), 0);
+});
+
+test('o gráfico de constância vai de uma segunda-feira até hoje', () => {
+    const days = Core.heatmap({ '2026-03-11': day(0, 45) }, new Date(2026, 2, 11, 22), 2); // quarta
+    assert.equal(days.length, 10);
+    assert.equal(days[0].day, '2026-03-02');
+    assert.deepEqual(days.at(-1), { day: '2026-03-11', focusSecs: 2700, level: 2 });
+    const level = (minutes) => Core.heatmap({ '2026-03-11': day(0, minutes) }, new Date(2026, 2, 11), 1).at(-1).level;
+    assert.deepEqual([0, 1, 30, 60, 120].map(level), [0, 1, 2, 3, 4]);
+});
+
+test('a mistura aceita até três sons conhecidos, com volume de 0 a 1', () => {
+    const known = ['rain', 'cafe', 'piano', 'waves'];
+    assert.deepEqual(Core.parseMix('{"rain":0.5,"x":1,"cafe":7,"piano":"1"}', known), { rain: 0.5, cafe: 1 });
+    assert.equal(Object.keys(Core.parseMix('{"rain":1,"cafe":1,"piano":1,"waves":1}', known)).length, 3);
+    assert.deepEqual(Core.parseMix(null, known), {});
+});
+
 test('os três idiomas têm exatamente os mesmos textos', () => {
     const keys = Object.keys(textos.pt).sort();
     for (const lang of ['en', 'es']) {
